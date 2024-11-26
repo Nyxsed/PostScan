@@ -18,4 +18,6 @@ data class ItemResponse(
     val postId: Long,
     @SerializedName("text")
     val text: String,
+    @SerializedName("copy_history")
+    val copyHistory: List<ItemCopyResponse>?
 )
