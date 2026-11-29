@@ -107,9 +107,7 @@ class ChangeGroupViewModel(
                     startDate = startDateUnix,
                     endDate = endDateUnix + 86399000
                 )
-                postEntities.forEach { post ->
-                    addPostUseCase(post)
-                }
+                addPostUseCase(postEntities)
                 notificationHelper.completeNotification()
                 _state.update { it.copy(showCircularIndicator = false) }
             } catch (e: Exception) {

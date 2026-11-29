@@ -10,8 +10,6 @@ import ru.nyxsed.postscan.core.domain.models.Comment
 import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.domain.models.Post
-import ru.nyxsed.postscan.core.util.Constants.findOrFirst
-import ru.nyxsed.postscan.core.util.Constants.findOrLast
 import kotlin.math.absoluteValue
 
 class VkMapper {
@@ -23,7 +21,7 @@ class VkMapper {
 
         posts?.let { posts ->
             for (post in posts) {
-                val group = groups?.find { it.id == post.ownerId.absoluteValue } ?: continue
+                val group = groups?.find { it.id == post.ownerId?.absoluteValue ?: 0 } ?: continue
 
                 val listContent: MutableList<Content> = mutableListOf()
 
@@ -47,16 +45,20 @@ class VkMapper {
                     listContent.addAll(listRepostContent)
                 }
 
+                val isLiked = post.likes?.userLikes?.let { it > 0 } ?: false
+                val safeOwnerId = post.ownerId ?: 0
+                val publicationDate = (post.date ?: 0) * 1000
+
                 val postEnt = Post(
-                    postId = post.id,
-                    ownerId = post.ownerId,
-                    ownerName = group.name,
-                    ownerImageUrl = group.photo50,
-                    publicationDate = post.date * 1000,
-                    contentText = post.text,
-                    isLiked = post.likes.userLikes > 0,
+                    postId = post.id ?: 0,
+                    ownerId = safeOwnerId,
+                    ownerName = group.name ?: "",
+                    ownerImageUrl = group.photo50 ?: "",
+                    publicationDate = publicationDate,
+                    contentText = post.text ?: "",
+                    isLiked = isLiked,
                     content = listContent,
-                    haveReposts = if (copyHistory.isNullOrEmpty()) false else true
+                    haveReposts = !copyHistory.isNullOrEmpty()
                 )
 
                 result.add(postEnt)
@@ -157,82 +159,50 @@ class VkMapper {
     private fun getContentEntity(attachment: AttachmentResponse): Content? {
         var contentId: Long = 0
         var ownerId: Long = 0
-        var type: String = ""
-        var urlSmall: String = ""
-        var urlMedium: String = ""
-        var urlBig: String = ""
+        var sizes: List<ImageSize> = emptyList()
         var title: String = ""
 
         when (attachment.type) {
-            "photo" -> {
-                val attachmentPhoto = attachment.photo
-                attachmentPhoto?.let { photo ->
-                    contentId = photo.id
-                    ownerId = photo.ownerId
-                    type = attachment.type
-                    urlSmall = photo.sizes.findOrFirst { it.type == "s" }.url
-                    urlMedium = photo.sizes.findOrLast { it.type == "x" }.url
-                    urlBig = photo.sizes.findOrLast { it.type == "z" }.url
-                    contentId = photo.id
-                }
+            "photo" -> attachment.photo?.let { photo ->
+                contentId = photo.id
+                ownerId = photo.ownerId
+                sizes = photo.sizes.map { ImageSize(it.url, it.width, it.height, it.type) }
             }
 
-            "video" -> {
-                val attachmentVideo = attachment.video
-                attachmentVideo?.let { video ->
-                    contentId = video.id
-                    ownerId = video.ownerId
-                    type = attachment.type
-                    urlSmall = video.image.findOrFirst { it.url.takeLast(5) == "vid_s" }.url
-                    urlMedium = video.image.findOrLast { it.url.takeLast(5) == "vid_l" }.url
-                    urlBig = video.image.findOrLast { it.url.takeLast(5) == "vid_x" }.url
-                }
+            "video" -> attachment.video?.let { video ->
+                contentId = video.id
+                ownerId = video.ownerId
+                sizes = video.image.map { ImageSize(it.url, it.width, it.height) }
             }
 
-            "album" -> {
-                val attachmentAlbum = attachment.album
-                attachmentAlbum?.let { album ->
-
-                    album.thumb.sizes.let {
-                        if (it.isNotEmpty()) {
-                            urlSmall = album.thumb.sizes.findOrFirst { it.type == "s" }.url
-                            urlMedium = album.thumb.sizes.findOrLast { it.type == "x" }.url
-                            urlBig = album.thumb.sizes.findOrLast { it.type == "z" }.url
-                        }
-                    }
-                    contentId = album.thumb.id
-                    ownerId = album.thumb.ownerId
-                    type = attachment.type
-                    title = album.title
-                }
+            "album" -> attachment.album?.let { album ->
+                contentId = album.thumb.id
+                ownerId = album.thumb.ownerId
+                sizes = album.thumb.sizes.map { ImageSize(it.url, it.width, it.height, it.type) }
+                title = album.title
             }
 
-            "doc" -> {
-                val attachmentDoc =  attachment.doc
-                attachmentDoc?.let { doc ->
-                    contentId = doc.id
-                    ownerId = doc.ownerId
-                    type = attachment.type
-                    urlSmall = doc.preview?.photo?.sizes?.findOrFirst { it.type == "s" }?.src ?: ""
-                    urlMedium =  doc.preview?.photo?.sizes?.findOrLast { it.type == "x" }?.src ?: ""
-                    urlBig =  doc.preview?.photo?.sizes?.findOrLast { it.type == "z" }?.src ?: ""
-                }
+            "doc" -> attachment.doc?.let { doc ->
+                contentId = doc.id
+                ownerId = doc.ownerId
+                sizes = doc.preview?.photo?.sizes.orEmpty().map { ImageSize(it.src, it.width, it.height, it.type) }
             }
         }
 
-        return if (contentId != 0L) {
-            Content(
-                contentId = contentId,
-                ownerId = ownerId,
-                type = type,
-                isLiked = false,
-                urlSmall = urlSmall,
-                urlMedium = urlMedium,
-                urlBig = urlBig,
-                title = title
-            )
-        } else {
-            null
-        }
+        if (contentId == 0L) return null
+
+        val preview = ImageSizeSelector.select(sizes, ImageSizeSelector.PREVIEW)
+
+        return Content(
+            contentId = contentId,
+            ownerId = ownerId,
+            type = attachment.type.orEmpty(),
+            urlSmall = ImageSizeSelector.select(sizes, ImageSizeSelector.THUMBNAIL)?.url.orEmpty(),
+            urlMedium = preview?.url.orEmpty(),
+            urlBig = ImageSizeSelector.select(sizes, ImageSizeSelector.GALLERY)?.url.orEmpty(),
+            title = title,
+            width = preview?.width ?: 0,
+            height = preview?.height ?: 0,
+        )
     }
 }

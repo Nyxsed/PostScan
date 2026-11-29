@@ -6,6 +6,8 @@ import ru.nyxsed.postscan.features.login.presentation.LoginViewModel
 
 val loginModule = module {
     viewModel {
-        LoginViewModel()
+        LoginViewModel(
+            getResourceUseCase = get(),
+        )
     }
 }

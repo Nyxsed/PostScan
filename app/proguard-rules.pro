@@ -1,21 +1,17 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Правила R8 приложения. Библиотеки (Room, Retrofit, OkHttp, Coil, Firebase, VK ID)
+# приносят свои правила сами.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Номера строк в стектрейсах; имена классов восстанавливаются по mapping.txt
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Gson разбирает ответы VK и вложения постов в базе через рефлексию:
+# поля и конструкторы моделей нельзя удалять, а обобщённые типы должны сохраняться
+-keepattributes Signature,*Annotation*
+-keepclassmembers class ru.nyxsed.postscan.core.data.models.** {
+    <fields>;
+    <init>(...);
+}
+-keep,allowobfuscation class ru.nyxsed.postscan.core.data.models.**
+-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken

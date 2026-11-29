@@ -1,15 +1,13 @@
 package ru.nyxsed.postscan.features.posts.presentation
 
 import ru.nyxsed.postscan.core.domain.models.Group
-import ru.nyxsed.postscan.core.domain.models.Post
 
 data class PostsState(
-    val posts : List<Post> = emptyList(),
+    val postCounts : Map<Long, Int> = emptyMap(),
     val groups : List<Group> = emptyList(),
-    val sortOption: SortOption = SortOption.ASCENDING,
-    val selectedGroupId : Long = 0L,
+    // null, пока сортировка не прочитана из настроек
+    val sortOption: SortOption? = null,
     val settingUseMihon: Boolean = false,
-    val settingDeleteAfterLike: Boolean = false,
     val showedTutorial: Boolean = false,
-    val showCircularIndicator: Boolean = false
+    val isRefreshing: Boolean = false
 )

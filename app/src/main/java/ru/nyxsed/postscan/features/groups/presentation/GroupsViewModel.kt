@@ -159,9 +159,7 @@ class GroupsViewModel(
                         startDate = startDateUnix,
                         endDate = endDateUnix + 86399000
                     )
-                    postEntities.forEach { post ->
-                        addPostUseCase(post)
-                    }
+                    addPostUseCase(postEntities)
 
                     val percentage = (index + 1) * 100 / state.value.groups.size
                     notificationHelper.updateProgressNotification(percentage)

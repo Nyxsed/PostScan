@@ -8,5 +8,8 @@ sealed class PreferencesIntent {
     data class ImportDB(val uri: Uri) : PreferencesIntent()
     data class ExportDB(val uri: Uri) : PreferencesIntent()
     object Logout : PreferencesIntent()
+    object Login : PreferencesIntent()
+    object RefreshAccount : PreferencesIntent()
+    object NavigateBack : PreferencesIntent()
     object ResetTutorial : PreferencesIntent()
 }

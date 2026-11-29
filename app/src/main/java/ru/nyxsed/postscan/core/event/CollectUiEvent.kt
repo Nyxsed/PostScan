@@ -2,18 +2,22 @@ package ru.nyxsed.postscan.core.event
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
-import com.composegears.tiamat.NavController
-import com.composegears.tiamat.NavDestination
+import com.composegears.tiamat.compose.back
+import com.composegears.tiamat.compose.navigate
+import com.composegears.tiamat.navigation.NavController
+import com.composegears.tiamat.navigation.NavDestination
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import ru.nyxsed.postscan.core.util.Constants.MANGA_SEARCH_ACTION
@@ -26,12 +30,15 @@ import ru.nyxsed.postscan.core.util.Constants.MANGA_SEARCH_ACTION
 fun CollectUiEvent(
     uiEventFlow: Flow<UiEvent>,
     navController: NavController? = null,
-    scrollState: LazyListState? = null,
+    onScrollToTop: (suspend () -> Unit)? = null,
     snackbarHostState: SnackbarHostState? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clipboardManager = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
+
+    val currentOnScrollToTop by rememberUpdatedState(onScrollToTop)
 
     LaunchedEffect(uiEventFlow) {
         uiEventFlow.collect { event ->
@@ -40,7 +47,7 @@ fun CollectUiEvent(
 
                 is UiEvent.Scroll -> {
                     launch {
-                        scrollState?.scrollToItem(0)
+                        currentOnScrollToTop?.invoke()
                     }
                 }
 
@@ -48,7 +55,7 @@ fun CollectUiEvent(
                     navController?.back()
 
                 is UiEvent.NavigateTo<*> -> {
-                    val destination = event.destination as NavDestination<Any?>
+                    val destination = event.destination as NavDestination<Any>
                     navController?.navigate(destination, event.navArgs)
                 }
 
@@ -74,14 +81,18 @@ fun CollectUiEvent(
                 }
 
                 is UiEvent.ShowSnackbar -> {
-                    snackbarHostState?.currentSnackbarData?.dismiss()
-                    val snackbarResult = snackbarHostState?.showSnackbar(
-                        message = context.getString(event.messageID),
-                        actionLabel = context.getString(event.actionLabelID),
-                        duration = SnackbarDuration.Short
-                    )
-                    if (snackbarResult == SnackbarResult.ActionPerformed) {
-                        event.onAction()
+                    // showSnackbar приостанавливается, пока snackbar на экране,
+                    // поэтому запускаем отдельно, чтобы не задерживать следующие события
+                    launch {
+                        snackbarHostState?.currentSnackbarData?.dismiss()
+                        val snackbarResult = snackbarHostState?.showSnackbar(
+                            message = resources.getString(event.messageID),
+                            actionLabel = resources.getString(event.actionLabelID),
+                            duration = SnackbarDuration.Short
+                        )
+                        if (snackbarResult == SnackbarResult.ActionPerformed) {
+                            event.onAction()
+                        }
                     }
                 }
             }

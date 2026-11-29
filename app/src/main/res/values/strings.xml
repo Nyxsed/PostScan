@@ -1,5 +1,4 @@
 <resources>
-    <integer name="com_vk_sdk_AppId">53523600</integer>
     <string name="app_name">PostScan</string>
     <string name="add_group">Add Group</string>
     <string name="delete_group">Delete Group</string>
@@ -11,7 +10,6 @@
     <string name="undo">UNDO</string>
     <string name="post_deleted">Post deleted</string>
     <string name="no_internet_connection">No Internet Connection</string>
-    <string name="token_is_invalid">Token is invalid</string>
     <string name="loading_posts">Loading posts</string>
     <string name="loading_progress">Loading Progress</string>
     <string name="loading_completed">Loading Completed</string>
@@ -24,7 +22,6 @@
     <string name="confirm">Confirm</string>
     <string name="not_load_liked_posts">Not Load Liked Posts</string>
     <string name="use_mihon_for_manga_search">Use Mihon for Manga Search</string>
-    <string name="delete_post_after_liking">Delete Post After Liking</string>
     <string name="vk_logout">VK Logout</string>
     <string name="no_data_found">No Data Found</string>
     <string name="download_posts_in_this_range">Download posts in this range?</string>
@@ -45,6 +42,9 @@
     <string name="export_db">Export DB</string>
     <string name="import_db_message">DB successfully imported</string>
     <string name="export_db_message">DB successfully exported</string>
+    <string name="export_db_fail">DB export failed</string>
+    <string name="import_db_invalid_file">The file is not a PostScan backup or is damaged. Data was not changed</string>
+    <string name="import_db_fail">DB import failed. Data was not changed</string>
     <string name="refresh_token_fail">Token refresh fail</string>
     <string name="groups_not_found">Groups not found. Please add groups before loading posts</string>
     <string name="show_tutorial">Show tutorial</string>
@@ -67,4 +67,24 @@
     <string name="image_search_source_iqdb" translatable="false">IQDB</string>
     <string name="image_search_source_tineye" translatable="false">Tineye</string>
     <string name="image_search_source_bing" translatable="false">Bing</string>
+    <string name="tab_all">All</string>
+    <string name="no_posts_hint">Pull down to load new posts</string>
+    <string name="no_groups_hint">Add groups to start loading posts</string>
+    <string name="load_posts">Load posts</string>
+    <string name="choose_groups">Choose groups</string>
+    <string name="show_more">Show more</string>
+    <string name="collapse">Collapse</string>
+    <string name="image_counter">%1$d of %2$d</string>
+    <string name="image_load_error">Could not load the image</string>
+    <string name="retry">Retry</string>
+    <string name="login_title">Sign in to VK</string>
+    <string name="login_description">A VK account is needed to get posts</string>
+    <string name="login_features">• load posts from group walls\n• choose groups from your subscriptions\n• read comments</string>
+    <string name="login_offline_note">Saved posts are available without signing in</string>
+    <string name="login_error">Could not sign in: %1$s</string>
+    <string name="login_success">You are signed in</string>
+    <string name="account_signed_in">VK account</string>
+    <string name="account_not_signed_in">Not signed in</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_out">Sign out</string>
 </resources>

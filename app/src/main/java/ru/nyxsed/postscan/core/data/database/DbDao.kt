@@ -1,5 +1,6 @@
 package ru.nyxsed.postscan.core.data.database
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -8,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.nyxsed.postscan.core.data.models.entity.GroupEntity
+import ru.nyxsed.postscan.core.data.models.entity.GroupPostCountEntity
 import ru.nyxsed.postscan.core.data.models.entity.PostEntity
 
 @Dao
@@ -16,14 +18,21 @@ interface DbDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPost(post: PostEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPosts(posts: List<PostEntity>)
+
     @Delete
     suspend fun deletePost(post: PostEntity)
 
-    @Update
-    suspend fun updatePost(post: PostEntity)
+    // groupId = 0 - посты всех групп
+    @Query("SELECT * FROM posts WHERE :groupId = 0 OR ABS(ownerId) = :groupId ORDER BY publicationDate ASC, ownerId, postId")
+    fun getPostsAscending(groupId: Long): PagingSource<Int, PostEntity>
 
-    @Query("SELECT * FROM posts")
-    fun getAllPosts(): Flow<List<PostEntity>>
+    @Query("SELECT * FROM posts WHERE :groupId = 0 OR ABS(ownerId) = :groupId ORDER BY publicationDate DESC, ownerId DESC, postId DESC")
+    fun getPostsDescending(groupId: Long): PagingSource<Int, PostEntity>
+
+    @Query("SELECT ABS(ownerId) AS groupId, COUNT(*) AS postCount FROM posts GROUP BY ABS(ownerId)")
+    fun getPostCounts(): Flow<List<GroupPostCountEntity>>
 
     @Query("DELETE FROM posts where ABS(ownerId) = :groupId")
     suspend fun deleteAllPostsForGroup(groupId : Long)
@@ -31,9 +40,25 @@ interface DbDao {
     @Query("DELETE FROM posts")
     suspend fun deleteAllPosts()
 
+    // порция постов для резервного копирования
+    @Query(
+        "SELECT * FROM posts WHERE ownerId > :afterOwnerId OR (ownerId = :afterOwnerId AND postId > :afterPostId) " +
+            "ORDER BY ownerId, postId LIMIT :limit"
+    )
+    suspend fun getPostsAfter(afterOwnerId: Long, afterPostId: Long, limit: Int): List<PostEntity>
+
     // groups
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGroup(group: GroupEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertGroups(groups: List<GroupEntity>)
+
+    @Query("SELECT * FROM groups")
+    suspend fun getGroupsSnapshot(): List<GroupEntity>
+
+    @Query("DELETE FROM groups")
+    suspend fun deleteAllGroups()
 
     @Delete
     suspend fun deleteGroup(group: GroupEntity)

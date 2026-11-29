@@ -9,11 +9,12 @@ object ContentMapper {
             contentId = contentId,
             ownerId = ownerId,
             type = type,
-            isLiked = isLiked,
             urlSmall = urlSmall,
             urlMedium = urlMedium,
             urlBig = urlBig,
             title = title,
+            width = width,
+            height = height,
         )
     }
 
@@ -22,11 +23,12 @@ object ContentMapper {
             contentId = contentId,
             ownerId = ownerId,
             type = type,
-            isLiked = isLiked,
             urlSmall = urlSmall,
             urlMedium = urlMedium,
             urlBig = urlBig,
             title = title,
+            width = width,
+            height = height,
         )
     }
 }
