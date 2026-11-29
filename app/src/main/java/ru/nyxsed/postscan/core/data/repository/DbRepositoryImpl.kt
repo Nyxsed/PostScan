@@ -1,9 +1,12 @@
 package ru.nyxsed.postscan.core.data.repository
 
-import android.content.Context
-import android.net.Uri
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -21,58 +24,60 @@ import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.domain.models.Post
 import ru.nyxsed.postscan.core.domain.repository.DbRepository
-import java.io.File
-import java.io.IOException
 import kotlin.collections.map
 
 class DbRepositoryImpl(
     private val dbDao: DbDao,
-    private val context: Context,
 ) : DbRepository {
+
+    private companion object {
+        const val PAGE_SIZE = 20
+
+        // максимум постов, одновременно удерживаемых в памяти
+        const val MAX_SIZE = 200
+    }
 
     val scope = CoroutineScope(Dispatchers.Default)
 
     // posts
-    override fun getAllPosts(): StateFlow<List<Post>> =
-        dbDao.getAllPosts()
-            .map { entityList ->
-                entityList.map { postEntity ->
-                    val contentList: List<Content> = postEntity.content.map { it.toDomain() }
-                    postEntity.toDomain(contentList)
-                }
+    override fun getPagedPosts(groupId: Long, ascending: Boolean): Flow<PagingData<Post>> =
+        Pager(
+            config = PagingConfig(
+                pageSize = PAGE_SIZE,
+                prefetchDistance = PAGE_SIZE,
+                initialLoadSize = PAGE_SIZE * 2,
+                maxSize = MAX_SIZE,
+                // с плейсхолдерами индексы постов не сдвигаются при выгрузке страниц и обновлении
+                enablePlaceholders = true,
+            ),
+            pagingSourceFactory = {
+                if (ascending) dbDao.getPostsAscending(groupId) else dbDao.getPostsDescending(groupId)
             }
-            .stateIn(
-                scope = scope,
-                started = SharingStarted.Eagerly,
-                initialValue = listOf()
-            )
+        ).flow
+            .map { pagingData ->
+                pagingData.map { it.toDomainWithContent() }
+            }
+
+    override fun getPostCounts(): Flow<Map<Long, Int>> =
+        dbDao.getPostCounts()
+            .map { counts ->
+                counts.associate { it.groupId to it.postCount }
+            }
 
     override suspend fun addPost(post: Post) {
-        val contentList: List<ContentEntity> = post.content.map {
-            it.toEntity()
-        }
-        val postEntity: PostEntity = post.toEntity(contentList)
-        dbDao.insertPost(postEntity)
+        dbDao.insertPost(post.toEntityWithContent())
+    }
+
+    override suspend fun addPosts(posts: List<Post>) {
+        dbDao.insertPosts(posts.map { it.toEntityWithContent() })
     }
 
     override suspend fun deletePost(post: Post) {
-        val contentList: List<ContentEntity> = post.content.map {
-            it.toEntity()
-        }
-        val postEntity: PostEntity = post.toEntity(contentList)
-        dbDao.deletePost(postEntity)
+        dbDao.deletePost(post.toEntityWithContent())
     }
 
     override suspend fun deleteAllPostsForGroup(group: Group) {
         dbDao.deleteAllPostsForGroup(group.groupId)
-    }
-
-    override suspend fun updatePost(post: Post) {
-        val contentList: List<ContentEntity> = post.content.map {
-            it.toEntity()
-        }
-        val postEntity: PostEntity = post.toEntity(contentList)
-        dbDao.updatePost(postEntity)
     }
 
     // groups
@@ -106,40 +111,15 @@ class DbRepositoryImpl(
         dbDao.deleteAllPosts()
     }
 
-    // export import
-    override fun exportDatabase(uri: Uri): Boolean {
-        val dbFile = File(context.getDatabasePath("app_database").absolutePath)
-
-        if (!dbFile.exists()) {
-            return false
-        }
-
-        try {
-            context.contentResolver.openOutputStream(uri)?.use { output ->
-                dbFile.inputStream().use { input ->
-                    input.copyTo(output)
-                }
-            }
-            return true
-        } catch (e: IOException) {
-            e.printStackTrace()
-            return false
-        }
+    private fun PostEntity.toDomainWithContent(): Post {
+        val contentList: List<Content> = content.map { it.toDomain() }
+        return toDomain(contentList)
     }
 
-    override fun importDatabase(uri: Uri): Boolean {
-        val dbPath = context.getDatabasePath("app_database")
-        context.deleteDatabase("app_database")
-
-        try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                dbPath.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            }
-            return true
-        } catch (e: Exception) {
-            return false
-        }
+    private fun Post.toEntityWithContent(): PostEntity {
+        val contentList: List<ContentEntity> = content.map { it.toEntity() }
+        return toEntity(contentList)
     }
+
+
 }

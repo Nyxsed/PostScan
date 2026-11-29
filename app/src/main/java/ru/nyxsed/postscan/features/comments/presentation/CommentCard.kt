@@ -140,25 +140,29 @@ fun CommentCard(
                             .build(),
                         contentDescription = null,
                     )
-                    MultipleImages(
-                        listContent = reply.content,
-                        onImageClicked = {
-                            onImageClicked(reply.content, it)
-                        }
-                    )
-                    Text(
+                    Column(
                         modifier = Modifier
                             .padding(4.dp)
                             .weight(1f)
-                            .combinedClickable(
-                                onClick = { },
-                                onLongClick = {
-                                    onTextLongClick(reply.contentText)
-                                }
-                            ),
-                        text = reply.contentText,
-                        color = MaterialTheme.colorScheme.onSecondary
-                    )
+                    ) {
+                        MultipleImages(
+                            listContent = reply.content,
+                            onImageClicked = {
+                                onImageClicked(reply.content, it)
+                            }
+                        )
+                        Text(
+                            modifier = Modifier
+                                .combinedClickable(
+                                    onClick = { },
+                                    onLongClick = {
+                                        onTextLongClick(reply.contentText)
+                                    }
+                                ),
+                            text = reply.contentText,
+                            color = MaterialTheme.colorScheme.onSecondary
+                        )
+                    }
                 }
             }
         }

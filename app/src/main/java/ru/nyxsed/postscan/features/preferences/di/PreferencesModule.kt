@@ -17,6 +17,7 @@ val preferencesModule = module {
             exportDbUseCase = get(),
             importDbUseCase = get(),
             getResourceUseCase = get(),
+            getVkAccountUseCase = get(),
         )
     }
 }

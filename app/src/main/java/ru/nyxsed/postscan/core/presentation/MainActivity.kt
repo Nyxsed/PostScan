@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
-import com.composegears.tiamat.Navigation
-import com.composegears.tiamat.rememberNavController
+import com.composegears.tiamat.compose.Navigation
+import com.composegears.tiamat.compose.rememberNavController
 import com.vk.id.AccessToken
 import com.vk.id.VKID
 import com.vk.id.refresh.VKIDRefreshTokenCallback
@@ -75,21 +75,21 @@ class MainActivity : ComponentActivity() {
         // Инициализация Compose UI и навигации
         setContent {
             val navController = rememberNavController(
-                startDestination = PostsScreen,
-                destinations = arrayOf(
-                    PostsScreen,
-                    LoginScreen,
-                    GroupsScreen,
-                    ChangeGroupScreen,
-                    PickGroupScreen,
-                    ImagePagerScreen,
-                    CommentsScreen,
-                    PreferencesScreen,
-                )
+                startDestination = PostsScreen
             )
             PostScanTheme {
                 Navigation(
                     navController = navController,
+                    destinations = arrayOf(
+                        PostsScreen,
+                        LoginScreen,
+                        GroupsScreen,
+                        ChangeGroupScreen,
+                        PickGroupScreen,
+                        ImagePagerScreen,
+                        CommentsScreen,
+                        PreferencesScreen,
+                    ),
                     modifier = Modifier.fillMaxSize()
                 )
             }

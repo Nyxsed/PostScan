@@ -2,23 +2,43 @@ package ru.nyxsed.postscan.features.preferences.presentation
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.composegears.tiamat.navDestination
+import coil3.compose.AsyncImage
+import com.composegears.tiamat.compose.navController
+import com.composegears.tiamat.compose.navDestination
 import org.koin.androidx.compose.koinViewModel
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.SettingKey
+import ru.nyxsed.postscan.core.domain.models.VkAccount
 import ru.nyxsed.postscan.core.event.CollectUiEvent
+import ru.nyxsed.postscan.uikit.components.BackTopBar
 import ru.nyxsed.postscan.uikit.components.BasicButton
+import ru.nyxsed.postscan.uikit.components.CenteredLoadingIndicator
 import ru.nyxsed.postscan.uikit.components.SettingRow
+import java.time.LocalDate
 
 /**
  * Экран настроек приложения
@@ -28,7 +48,15 @@ val PreferencesScreen by navDestination<Unit> {
     val preferencesViewModel = koinViewModel<PreferencesViewModel>()
     val state by preferencesViewModel.state.collectAsState()
 
-    CollectUiEvent(preferencesViewModel.uiEventFlow)
+    CollectUiEvent(
+        uiEventFlow = preferencesViewModel.uiEventFlow,
+        navController = navController(),
+    )
+
+    // после возврата с экрана входа аккаунт мог измениться
+    LaunchedEffect(Unit) {
+        preferencesViewModel.processIntent(PreferencesIntent.RefreshAccount)
+    }
 
     PreferencesScreenContent(
         state = state,
@@ -43,71 +71,133 @@ fun PreferencesScreenContent(
     state: PreferencesState,
     processIntent: (PreferencesIntent) -> Unit,
 ) {
-    Scaffold { paddings ->
-        Column(
+    Scaffold(
+        topBar = {
+            BackTopBar(
+                title = stringResource(R.string.tutorial_settings),
+                onBackClicked = { processIntent(PreferencesIntent.NavigateBack) }
+            )
+        }
+    ) { paddings ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddings)
-                .padding(4.dp)
         ) {
-            val launcherImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                uri?.let { selectedUri ->
-                    processIntent(PreferencesIntent.ImportDB(selectedUri))
-                }
-            }
-
-            val launcherExport =
-                rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp)
+            ) {
+                val launcherImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                     uri?.let { selectedUri ->
-                        processIntent(PreferencesIntent.ExportDB(selectedUri))
+                        processIntent(PreferencesIntent.ImportDB(selectedUri))
                     }
                 }
 
-            SettingRow(
-                label = stringResource(R.string.not_load_liked_posts),
-                checked = state.notLoadLikedPosts,
-                onCheckChange = {
-                    processIntent(PreferencesIntent.ToggleSetting(SettingKey.NOT_LOAD_LIKED_POSTS, it))
-                }
+                val launcherExport =
+                    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+                        uri?.let { selectedUri ->
+                            processIntent(PreferencesIntent.ExportDB(selectedUri))
+                        }
+                    }
+
+                AccountCard(
+                    account = state.account,
+                    onLoginClicked = { processIntent(PreferencesIntent.Login) },
+                    onLogoutClicked = { processIntent(PreferencesIntent.Logout) },
+                )
+                SettingRow(
+                    label = stringResource(R.string.not_load_liked_posts),
+                    checked = state.notLoadLikedPosts,
+                    onCheckChange = {
+                        processIntent(PreferencesIntent.ToggleSetting(SettingKey.NOT_LOAD_LIKED_POSTS, it))
+                    }
+                )
+                SettingRow(
+                    label = stringResource(R.string.use_mihon_for_manga_search),
+                    checked = state.useMihon,
+                    onCheckChange = {
+                        processIntent(PreferencesIntent.ToggleSetting(SettingKey.USE_MIHON, it))
+                    }
+                )
+                BasicButton(
+                    label = stringResource(R.string.import_db),
+                    onClick = {
+                        // тип .db файла зависит от провайдера, поэтому содержимое проверяется при импорте
+                        launcherImport.launch(arrayOf("*/*"))
+                    }
+                )
+                BasicButton(
+                    label = stringResource(R.string.export_db),
+                    onClick = {
+                        launcherExport.launch("postscan_backup_${LocalDate.now()}.db")
+                    }
+                )
+                BasicButton(
+                    label = stringResource(R.string.show_tutorial),
+                    onClick = {
+                        processIntent(PreferencesIntent.ResetTutorial)
+                    }
+                )
+            }
+            if (state.isBackupInProgress) {
+                CenteredLoadingIndicator()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountCard(
+    account: VkAccount?,
+    onLoginClicked: () -> Unit,
+    onLogoutClicked: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape),
+                model = account?.avatarUrl?.ifEmpty { null },
+                placeholder = painterResource(R.drawable.vk_logo),
+                fallback = painterResource(R.drawable.vk_logo),
+                error = painterResource(R.drawable.vk_logo),
+                contentDescription = null,
             )
-            SettingRow(
-                label = stringResource(R.string.use_mihon_for_manga_search),
-                checked = state.useMihon,
-                onCheckChange = {
-                    processIntent(PreferencesIntent.ToggleSetting(SettingKey.USE_MIHON, it))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = account?.name ?: stringResource(R.string.account_not_signed_in),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (account != null) {
+                    Text(
+                        text = stringResource(R.string.account_signed_in),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
-            )
-            SettingRow(
-                label = stringResource(R.string.delete_post_after_liking),
-                checked = state.deleteAfterLike,
-                onCheckChange = {
-                    processIntent(PreferencesIntent.ToggleSetting(SettingKey.DELETE_AFTER_LIKE, it))
+            }
+            if (account == null) {
+                Button(onClick = onLoginClicked) {
+                    Text(stringResource(R.string.sign_in))
                 }
-            )
-            BasicButton(
-                label = stringResource(R.string.vk_logout),
-                onClick = {
-                    processIntent(PreferencesIntent.Logout)
+            } else {
+                OutlinedButton(onClick = onLogoutClicked) {
+                    Text(stringResource(R.string.sign_out))
                 }
-            )
-            BasicButton(
-                label = stringResource(R.string.import_db),
-                onClick = {
-                    launcherImport.launch(arrayOf("application/octet-stream", "application/x-sqlite3"))
-                }
-            )
-            BasicButton(
-                label = stringResource(R.string.export_db),
-                onClick = {
-                    launcherExport.launch("app_database")
-                }
-            )
-            BasicButton(
-                label = stringResource(R.string.show_tutorial),
-                onClick = {
-                    processIntent(PreferencesIntent.ResetTutorial)
-                }
-            )
+            }
         }
     }
 }

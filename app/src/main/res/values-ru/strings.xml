@@ -11,7 +11,6 @@
     <string name="undo">Отмена</string>
     <string name="post_deleted">Пост удален</string>
     <string name="no_internet_connection">Нет соединения</string>
-    <string name="token_is_invalid">Токен не действителен</string>
     <string name="loading_posts">Загрузка постов</string>
     <string name="loading_progress">Прогресс загрузки</string>
     <string name="loading_completed">Загрузка завершена</string>
@@ -23,7 +22,6 @@
     <string name="confirm">Подтверждение</string>
     <string name="not_load_liked_posts">Не загружать посты с лайками</string>
     <string name="use_mihon_for_manga_search">Использовать Mihon для поиска манги</string>
-    <string name="delete_post_after_liking">Удалять пост после отметки лайком</string>
     <string name="cancel">Отмена</string>
     <string name="vk_logout">Выйти из VK</string>
     <string name="no_data_found">Данные не найдены</string>
@@ -45,6 +43,9 @@
     <string name="export_db">Экспортировать БД</string>
     <string name="import_db_message">БД успешно импортирована</string>
     <string name="export_db_message">БД успешно экспортирована</string>
+    <string name="export_db_fail">Не удалось экспортировать БД</string>
+    <string name="import_db_invalid_file">Файл не является резервной копией PostScan или повреждён. Данные не изменены</string>
+    <string name="import_db_fail">Не удалось импортировать БД. Данные не изменены</string>
     <string name="refresh_token_fail">Ошибка обновления токена</string>
     <string name="groups_not_found">Группы не найдены. Пожалуйста добавьте группы перед работой</string>
     <string name="show_tutorial">Показать подсказки</string>
@@ -61,4 +62,24 @@
     <string name="tutorial_sort_desc">Отсортируй посты по дате</string>
     <string name="back">Назад</string>
     <string name="tutorial_sort">Сортировка</string>
+    <string name="tab_all">Все</string>
+    <string name="no_posts_hint">Потяните вниз, чтобы загрузить новые посты</string>
+    <string name="no_groups_hint">Добавьте группы, чтобы загружать посты</string>
+    <string name="load_posts">Загрузить посты</string>
+    <string name="choose_groups">Выбрать группы</string>
+    <string name="show_more">Показать полностью</string>
+    <string name="collapse">Свернуть</string>
+    <string name="image_counter">%1$d из %2$d</string>
+    <string name="image_load_error">Не удалось загрузить картинку</string>
+    <string name="retry">Повторить</string>
+    <string name="login_title">Вход в VK</string>
+    <string name="login_description">Чтобы получать посты, нужен аккаунт VK</string>
+    <string name="login_features">• загрузка постов со стен групп\n• выбор групп из ваших подписок\n• просмотр комментариев</string>
+    <string name="login_offline_note">Сохранённые посты доступны и без входа</string>
+    <string name="login_error">Не удалось войти: %1$s</string>
+    <string name="login_success">Вход выполнен</string>
+    <string name="account_signed_in">Аккаунт VK</string>
+    <string name="account_not_signed_in">Вход не выполнен</string>
+    <string name="sign_in">Войти</string>
+    <string name="sign_out">Выйти</string>
 </resources>

@@ -21,6 +21,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +34,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -39,7 +45,6 @@ import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Post
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
 import ru.nyxsed.postscan.uikit.components.MultipleImages
-import ru.nyxsed.postscan.uikit.ui.theme.LikedHeart
 import ru.nyxsed.postscan.uikit.ui.theme.VkBlue
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -48,7 +53,6 @@ fun PostCard(
     post: Post,
     settingUseMihon: Boolean,
     onPostDeleteClicked: (Post) -> Unit,
-    onLikeClicked: (Post) -> Unit,
     onToVkClicked: (Post) -> Unit,
     onToMihonClicked: (String) -> Unit,
     onTextLongClick: (Post) -> Unit,
@@ -78,46 +82,13 @@ fun PostCard(
                         onImageClicked(post.content, it)
                     }
                 )
-                if (post.content.size > 10) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 8.dp, end = 8.dp)
-                                .clip(CircleShape)
-                                .size(25.dp)
-                                .background(MaterialTheme.colorScheme.secondary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                modifier = Modifier,
-                                text = post.content.size.toString(),
-                                color = MaterialTheme.colorScheme.onSecondary,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                }
             }
             if (post.contentText.isNotEmpty()) {
-                Text(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .fillMaxWidth()
-                        .combinedClickable(
-                            onClick = { },
-                            onLongClick = {
-                                onTextLongClick(post)
-                            }
-                        ),
+                ExpandableText(
                     text = post.contentText,
-                    color = MaterialTheme.colorScheme.onSecondary,
+                    onLongClick = {
+                        onTextLongClick(post)
+                    }
                 )
             }
             if (post.content.filter { it.type == "album" }.isNotEmpty()) {
@@ -230,18 +201,47 @@ fun PostCard(
                         contentDescription = null
                     )
                 }
-                IconButton(
-                    onClick = {
-                        onLikeClicked(post)
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_like),
-                        tint = if (post.isLiked) LikedHeart else MaterialTheme.colorScheme.onSecondary,
-                        contentDescription = null
-                    )
-                }
             }
+        }
+    }
+}
+
+private const val COLLAPSED_LINES = 6
+
+/** Длинный текст свёрнут и раскрывается по нажатию, долгое нажатие копирует его */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ExpandableText(
+    text: String,
+    onLongClick: () -> Unit,
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    var isOverflowing by remember { mutableStateOf(false) }
+    val canToggle = isOverflowing || isExpanded
+
+    Column(
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = { if (canToggle) isExpanded = !isExpanded },
+                onLongClick = onLongClick
+            )
+    ) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSecondary,
+            maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!isExpanded) isOverflowing = it.hasVisualOverflow }
+        )
+        if (canToggle) {
+            Text(
+                modifier = Modifier.padding(top = 4.dp),
+                text = stringResource(if (isExpanded) R.string.collapse else R.string.show_more),
+                color = MaterialTheme.colorScheme.onSecondary,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 }

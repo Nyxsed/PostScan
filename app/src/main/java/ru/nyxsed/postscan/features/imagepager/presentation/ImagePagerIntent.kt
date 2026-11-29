@@ -9,6 +9,4 @@ sealed class ImagePagerIntent {
     object NavigateBack : ImagePagerIntent()
     class FindImage(val link: String, val source: String) :  ImagePagerIntent()
     class OpenPostUri(val content: Content) :  ImagePagerIntent()
-    class PageChanged(val pageIndex: Int) : ImagePagerIntent()
-    class LikeClicked(val pageIndex: Int) : ImagePagerIntent()
 }

@@ -9,6 +9,7 @@ import ru.nyxsed.postscan.core.domain.usecase.GetPostsForGroupDateIntervalUseCas
 import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetSettingStringUseCase
+import ru.nyxsed.postscan.core.domain.usecase.GetVkAccountUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingBooleanUseCase
@@ -22,6 +23,7 @@ val coreModule = module {
     factory { SetSettingStringUseCase(get()) }
     factory { IsInternetAvailableUseCase(get()) }
     factory { IsTokenValidUseCase(get()) }
+    factory { GetVkAccountUseCase(get()) }
     factory { GetAllGroupsUseCase(get()) }
     factory { DeleteGroupUseCase(get()) }
     factory { DeleteGroupPostsUseCase(get()) }

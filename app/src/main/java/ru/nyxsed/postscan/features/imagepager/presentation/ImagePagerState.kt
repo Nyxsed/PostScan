@@ -8,5 +8,4 @@ data class ImagePagerState(
     val expendedMenu : Boolean = false,
     val contentList: List<Content> = emptyList(),
     val pageIndex : Int = 0,
-    val pageData: Map<Int, Boolean> = emptyMap(),
 )

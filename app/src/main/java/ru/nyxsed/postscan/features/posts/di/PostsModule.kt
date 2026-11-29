@@ -3,19 +3,17 @@ package ru.nyxsed.postscan.features.posts.di
 
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
-import ru.nyxsed.postscan.features.posts.domain.usecase.ChangePostLikeStatusUseCase
 import ru.nyxsed.postscan.features.posts.domain.usecase.DeletePostUseCase
-import ru.nyxsed.postscan.features.posts.domain.usecase.GetAllPostsUseCase
+import ru.nyxsed.postscan.features.posts.domain.usecase.GetPagedPostsUseCase
+import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostCountsUseCase
 import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostsForGroupUseCase
-import ru.nyxsed.postscan.features.posts.domain.usecase.UpdatePostUseCase
 import ru.nyxsed.postscan.features.posts.presentation.PostsViewModel
 
 val postsModule = module {
-    factory { GetAllPostsUseCase(get()) }
+    factory { GetPagedPostsUseCase(get()) }
+    factory { GetPostCountsUseCase(get()) }
     factory { DeletePostUseCase(get()) }
-    factory { UpdatePostUseCase(get()) }
     factory { GetPostsForGroupUseCase(get(), get(), get()) }
-    factory { ChangePostLikeStatusUseCase(get()) }
 
     viewModel {
         PostsViewModel(
@@ -26,14 +24,13 @@ val postsModule = module {
             setSettingStringUseCase = get(),
             getSettingBooleanFlowUseCase = get(),
             setSettingBooleanUseCase = get(),
-            getAllPostsUseCase = get(),
+            getPagedPostsUseCase = get(),
+            getPostCountsUseCase = get(),
             getAllGroupsUseCase = get(),
             addPostUseCase = get(),
             updateGroupUseCase = get(),
             deletePostUseCase = get(),
-            updatePostUseCase = get(),
             getPostsForGroupUseCase = get(),
-            changePostLikeStatusUseCase = get(),
             notificationHelper = get(),
         )
     }

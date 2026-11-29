@@ -1,7 +1,14 @@
 package ru.nyxsed.postscan.features.posts.presentation
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import ru.nyxsed.postscan.R
@@ -24,17 +31,21 @@ class PostsViewModel(
     private val getSettingStringUseCase: GetSettingStringUseCase,
     private val setSettingStringUseCase: SetSettingStringUseCase,
     private val setSettingBooleanUseCase: SetSettingBooleanUseCase,
-    private val getAllPostsUseCase: GetAllPostsUseCase,
+    private val getPagedPostsUseCase: GetPagedPostsUseCase,
+    private val getPostCountsUseCase: GetPostCountsUseCase,
     private val getAllGroupsUseCase: GetAllGroupsUseCase,
     private val addPostUseCase: AddPostUseCase,
     private val updateGroupUseCase: UpdateGroupUseCase,
     private val deletePostUseCase: DeletePostUseCase,
-    private val updatePostUseCase: UpdatePostUseCase,
     private val getPostsForGroupUseCase: GetPostsForGroupUseCase,
-    private val changePostLikeStatusUseCase: ChangePostLikeStatusUseCase,
     private val notificationHelper: NotificationHelper,
     private val getSettingBooleanFlowUseCase: GetSettingBooleanFlowUseCase,
 ) : ViewModel() {
+
+    private companion object {
+        // больше, чем страниц одновременно держит HorizontalPager
+        const val MAX_CACHED_FEEDS = 6
+    }
 
     private val _uiEventFlow = MutableSharedFlow<UiEvent>()
     val uiEventFlow: SharedFlow<UiEvent> = _uiEventFlow.asSharedFlow()
@@ -42,7 +53,33 @@ class PostsViewModel(
     private val _state = MutableStateFlow(PostsState())
     val state = _state.asStateFlow()
 
-    private val isLoading = MutableStateFlow(false)
+    private data class FeedKey(val groupId: Long, val sortOption: SortOption)
+
+    private class Feed(val posts: Flow<PagingData<Post>>, val job: Job)
+
+    // ленты недавно открытых вкладок, порядок - по времени последнего обращения
+    private val feeds = LinkedHashMap<FeedKey, Feed>(16, 0.75f, true)
+
+    /** Посты вкладки: [groupId] = 0 - посты всех групп */
+    fun postsFor(groupId: Long, sortOption: SortOption): Flow<PagingData<Post>> {
+        // у другой сортировки своя лента, чтобы список открывался с начала
+        val feed = feeds.getOrPut(FeedKey(groupId, sortOption)) { createFeed(groupId, sortOption) }
+        // у каждой ленты свой кэш страниц, поэтому давно не открывавшиеся освобождаем
+        while (feeds.size > MAX_CACHED_FEEDS) {
+            val eldest = feeds.keys.first()
+            feeds.remove(eldest)?.job?.cancel()
+        }
+        return feed.posts
+    }
+
+    private fun createFeed(groupId: Long, sortOption: SortOption): Feed {
+        val job = SupervisorJob(viewModelScope.coroutineContext[Job])
+        val posts = getPagedPostsUseCase(groupId, ascending = sortOption == SortOption.ASCENDING)
+            .cachedIn(CoroutineScope(viewModelScope.coroutineContext + job))
+        return Feed(posts, job)
+    }
+
+    private var refreshJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -53,13 +90,9 @@ class PostsViewModel(
         observeBooleanSettings()
 
         viewModelScope.launch {
-            getAllPostsUseCase()
-                .combine(isLoading) { posts, isLoading ->
-                    if (isLoading) null else posts
-                }
-                .filterNotNull()
-                .collect { posts ->
-                    _state.update { it.copy(posts = posts) }
+            getPostCountsUseCase()
+                .collect { postCounts ->
+                    _state.update { it.copy(postCounts = postCounts) }
                 }
         }
         viewModelScope.launch {
@@ -73,9 +106,6 @@ class PostsViewModel(
     private fun observeBooleanSettings() {
         observeBooleanSetting(SettingKey.USE_MIHON) { setting ->
             _state.update { it.copy(settingUseMihon = setting) }
-        }
-        observeBooleanSetting(SettingKey.DELETE_AFTER_LIKE) { setting ->
-            _state.update { it.copy(settingDeleteAfterLike = setting) }
         }
         observeBooleanSetting(SettingKey.SHOWED_TUTORIAL_POSTS) { setting ->
             _state.update { it.copy(showedTutorial = setting) }
@@ -98,7 +128,6 @@ class PostsViewModel(
                 is PostsIntent.OpenUri -> _uiEventFlow.emit(OpenUrl(intent.query))
                 is PostsIntent.OpenMihon -> _uiEventFlow.emit(OpenMihon(intent.query))
                 is PostsIntent.CopyToClipboard -> _uiEventFlow.emit(CopyToClipboard(intent.text))
-                is PostsIntent.SelectGroup -> _state.update { it.copy(selectedGroupId = intent.groupId) }
                 is PostsIntent.NavigateToComments -> navigateToComments(intent.post)
                 is PostsIntent.NavigateToImagePager -> {
                     val imagePagerArgs = ImagePagerArgs(intent.list, intent.index)
@@ -121,40 +150,34 @@ class PostsViewModel(
                 }
 
                 is PostsIntent.DeletePost -> deletePost(intent.post)
-                is PostsIntent.ChangeLikeStatus -> changeLikeStatus(intent.post)
             }
         }
     }
 
-    private fun loadPosts() {
-        viewModelScope.launch {
-            notificationHelper.initNotification()
-            _state.update { it.copy(showCircularIndicator = true) }
-            isLoading.value = true
-            try {
-                _state.value.groups.forEachIndexed { index, group ->
-                    val postEntities = getPostsForGroupUseCase(group)
-                    postEntities.forEach { post ->
-                        addPostUseCase(post)
-                    }
+    private suspend fun loadPosts() {
+        notificationHelper.initNotification()
+        try {
+            val groups = _state.value.groups
+            groups.forEachIndexed { index, group ->
+                val postEntities = getPostsForGroupUseCase(group)
+                addPostUseCase(postEntities)
 
-                    val updatedGroup = group.copy(
-                        lastFetchDate = (System.currentTimeMillis())
-                    )
-                    updateGroupUseCase(updatedGroup)
+                val updatedGroup = group.copy(
+                    lastFetchDate = (System.currentTimeMillis())
+                )
+                updateGroupUseCase(updatedGroup)
 
-                    val percentage = (index + 1) * 100 / _state.value.groups.size
-                    notificationHelper.updateProgressNotification(percentage)
-                }
-                notificationHelper.completeNotification()
-                _state.update { it.copy(showCircularIndicator = false) }
-                isLoading.value = false
-            } catch (e: Exception) {
-                _uiEventFlow.emit(ShowToast(e.message!!))
-                notificationHelper.errorNotification(e.message!!)
-                _state.update { it.copy(showCircularIndicator = false) }
-                isLoading.value = false
+                val percentage = (index + 1) * 100 / groups.size
+                notificationHelper.updateProgressNotification(percentage)
             }
+            notificationHelper.completeNotification()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("LoadPosts", "Ошибка при загрузке постов", e)
+            val message = e.message ?: e.javaClass.simpleName
+            _uiEventFlow.emit(ShowToast(message))
+            notificationHelper.errorNotification(message)
         }
     }
 
@@ -166,9 +189,6 @@ class PostsViewModel(
 
     private fun deletePost(post: Post) {
         viewModelScope.launch {
-            if (_state.value.posts.filter { it.ownerId == post.ownerId }.size == 1) {
-                _state.update { it.copy(selectedGroupId = 0L) }
-            }
             deletePostUseCase(post)
             _uiEventFlow.emit(
                 ShowSnackbar(
@@ -182,51 +202,32 @@ class PostsViewModel(
         }
     }
 
-    private fun changeLikeStatus(
-        post: Post,
-    ) {
-        viewModelScope.launch {
-            if (!isInternetAvailableUseCase()) {
-                _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.no_internet_connection)))
-                return@launch
-            }
-
-            if (!isTokenValidUseCase()) {
-                _uiEventFlow.emit(NavigateTo(LoginScreen))
-                return@launch
-            }
-            try {
-                changePostLikeStatusUseCase(post)
-                if (_state.value.settingDeleteAfterLike) {
-                    deletePost(post)
-                } else {
-                    updatePostUseCase(post.copy(isLiked = !post.isLiked))
-                }
-            } catch (e: Exception) {
-                _uiEventFlow.emit(ShowToast(e.message!!))
-            }
-        }
-    }
-
     private fun refreshPosts() {
-        viewModelScope.launch {
-            if (!isInternetAvailableUseCase()) {
-                _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.no_internet_connection)))
-                return@launch
-            }
+        if (refreshJob?.isActive == true) return
+        // индикатор включается сразу, иначе жест обновления останется без ответа
+        _state.update { it.copy(isRefreshing = true) }
+        refreshJob = viewModelScope.launch {
+            try {
+                if (!isInternetAvailableUseCase()) {
+                    _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.no_internet_connection)))
+                    return@launch
+                }
 
-            if (!isTokenValidUseCase()) {
-                _uiEventFlow.emit(NavigateTo(LoginScreen))
-                return@launch
-            }
+                if (!isTokenValidUseCase()) {
+                    _uiEventFlow.emit(NavigateTo(LoginScreen))
+                    return@launch
+                }
 
-            if (_state.value.groups.isEmpty()) {
-                _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.groups_not_found)))
-                return@launch
-            }
+                if (_state.value.groups.isEmpty()) {
+                    _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.groups_not_found)))
+                    return@launch
+                }
 
-            loadPosts()
-            _uiEventFlow.emit(Scroll())
+                _uiEventFlow.emit(Scroll())
+                loadPosts()
+            } finally {
+                _state.update { it.copy(isRefreshing = false) }
+            }
         }
     }
 

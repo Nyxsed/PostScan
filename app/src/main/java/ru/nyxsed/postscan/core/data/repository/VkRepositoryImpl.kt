@@ -7,6 +7,7 @@ import ru.nyxsed.postscan.core.data.models.response.newsfeedget.WallGetResponse
 import ru.nyxsed.postscan.core.data.network.ApiService
 import ru.nyxsed.postscan.core.domain.models.Comment
 import ru.nyxsed.postscan.core.domain.models.Group
+import ru.nyxsed.postscan.core.domain.models.VkAccount
 import ru.nyxsed.postscan.core.domain.repository.VkRepository
 
 class VkRepositoryImpl(
@@ -16,6 +17,15 @@ class VkRepositoryImpl(
 
     override fun getAccessToken(): String {
         return VKID.Companion.instance.accessToken?.token ?: throw IllegalStateException("Token is null")
+    }
+
+    override fun getAccount(): VkAccount? {
+        val accessToken = VKID.instance.accessToken ?: return null
+        val user = accessToken.userData
+        return VkAccount(
+            name = "${user.firstName} ${user.lastName}".trim(),
+            avatarUrl = user.photo200 ?: user.photo100 ?: "",
+        )
     }
 
     override suspend fun groupsGet(
@@ -47,47 +57,6 @@ class VkRepositoryImpl(
         token: String,
     ): WallGetResponse {
         return apiService.wallGet(token, ownerId, offset)
-    }
-
-    override suspend fun addLike(ownerId: Long, itemId: Long, type: String, token: String) {
-        val response = apiService.addLike(
-            token = getAccessToken(),
-            ownerId = ownerId,
-            itemId = itemId,
-            type = type
-        )
-        val error = response.error?.errorMsg
-        if (error != null) {
-            throw Exception(error)
-        }
-    }
-
-    override suspend fun deleteLike(ownerId: Long, itemId: Long, type: String, token: String) {
-        val response = apiService.deleteLike(
-            token = getAccessToken(),
-            ownerId = ownerId,
-            itemId = itemId,
-            type = type
-        )
-        val error = response.error?.errorMsg
-        if (error != null) {
-            throw Exception(error)
-        }
-    }
-
-    override suspend fun isContentLiked(
-        ownerId: Long,
-        itemId: Long,
-        type: String,
-        token: String,
-    ): Boolean {
-        val response = apiService.isLiked(
-            token = token,
-            ownerId = ownerId,
-            itemId = itemId,
-            type = type
-        )
-        return response.response?.liked == 1
     }
 
     override suspend fun getComments(
