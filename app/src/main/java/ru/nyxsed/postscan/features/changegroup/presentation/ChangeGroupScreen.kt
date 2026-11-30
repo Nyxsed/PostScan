@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -34,8 +35,9 @@ import org.koin.core.parameter.parametersOf
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.event.CollectUiEvent
+import ru.nyxsed.postscan.core.util.Constants.isValidDate
+import ru.nyxsed.postscan.uikit.components.BackgroundTaskCard
 import ru.nyxsed.postscan.uikit.components.BasicButton
-import ru.nyxsed.postscan.uikit.components.CenteredLoadingIndicator
 import ru.nyxsed.postscan.uikit.components.DatePickerTextField
 import ru.nyxsed.postscan.uikit.components.DeleteModalDialog
 import ru.nyxsed.postscan.uikit.components.DownloadModalDialog
@@ -96,6 +98,11 @@ fun ChangeGroupScreenContent(
                         .build(),
                     contentDescription = null,
                 )
+                Text(
+                    modifier = Modifier.padding(top = 8.dp),
+                    text = stringResource(R.string.group_post_count, state.postCount),
+                    style = MaterialTheme.typography.titleMedium
+                )
                 TextField(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -118,7 +125,7 @@ fun ChangeGroupScreenContent(
                     onClick = {
                         processIntent(ChangeGroupIntent.UpdateGroup)
                     },
-                    enabled = Regex("^([0-2][0-9]|3[01])(0[1-9]|1[0-2])[0-9]{4}$").matches(state.lastFetchDate) && state.groupName.isNotEmpty()
+                    enabled = state.lastFetchDate.isValidDate() && state.groupName.isNotEmpty()
                 )
                 Spacer(
                     modifier = Modifier.height(10.dp)
@@ -131,11 +138,28 @@ fun ChangeGroupScreenContent(
                     label = stringResource(R.string.delete_posts),
                     onClick = { processIntent(ChangeGroupIntent.ToggleDeleteDialog) }
                 )
+                if (state.canDeleteLiked) {
+                    BasicButton(
+                        label = stringResource(R.string.delete_liked_posts),
+                        enabled = !state.tasks.isActive,
+                        onClick = { processIntent(ChangeGroupIntent.ToggleLikedCleanupDialog) }
+                    )
+                }
             }
-            if (state.showCircularIndicator) {
-                CenteredLoadingIndicator()
-            }
+            BackgroundTaskCard(
+                state = state.tasks,
+                onCancelClicked = { processIntent(ChangeGroupIntent.CancelTasks) },
+                onDismissClicked = { processIntent(ChangeGroupIntent.DismissTaskResult) },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
+        DeleteModalDialog(
+            title = stringResource(R.string.delete_liked_posts),
+            description = stringResource(R.string.delete_liked_posts_group_question),
+            showDialog = state.showLikedCleanupDialog,
+            onDismiss = { processIntent(ChangeGroupIntent.ToggleLikedCleanupDialog) },
+            onConfirmClicked = { processIntent(ChangeGroupIntent.DeleteLikedPosts) }
+        )
         DownloadModalDialog(
             showDialog = state.showDownloadDialog,
             onDismiss = { processIntent(ChangeGroupIntent.ToggleDownloadDialog) },

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,13 +35,15 @@ import com.composegears.tiamat.compose.navController
 import com.composegears.tiamat.compose.navDestination
 import org.koin.androidx.compose.koinViewModel
 import ru.nyxsed.postscan.R
+import ru.nyxsed.postscan.core.domain.background.TaskType
 import ru.nyxsed.postscan.core.domain.models.PickGroupMode
 import ru.nyxsed.postscan.core.event.CollectUiEvent
 import ru.nyxsed.postscan.uikit.components.AddModalDialog
-import ru.nyxsed.postscan.uikit.components.CenteredLoadingIndicator
+import ru.nyxsed.postscan.uikit.components.BackgroundTaskCard
 import ru.nyxsed.postscan.uikit.components.DeleteModalDialog
 import ru.nyxsed.postscan.uikit.components.DownloadModalDialog
 import ru.nyxsed.postscan.uikit.components.GroupCard
+import ru.nyxsed.postscan.uikit.components.GroupFilterField
 
 /**
  * Экран списка групп
@@ -116,13 +119,19 @@ fun GroupScreenContent(
                     )
                 }
             },
+            bottomBar = {
+                // в нижней панели карточка не перекрывается кнопкой добавления группы
+                BackgroundTaskCard(
+                    state = state.tasks,
+                    onCancelClicked = { processIntent(GroupsIntent.CancelTasks) },
+                    onDismissClicked = { processIntent(GroupsIntent.DismissTaskResult) },
+                    modifier = Modifier.navigationBarsPadding()
+                )
+            },
             topBar = {
                 GroupsScreenBar(
-                    onDownloadClicked = {
-                        processIntent(GroupsIntent.ToggleDownloadDialog)
-                    },
-                    onDeleteClicked = {
-                        processIntent(GroupsIntent.ToggleDeleteAllDialog)
+                    onSettingsClicked = {
+                        processIntent(GroupsIntent.ToggleBulkDialog)
                     },
                     scrollBehavior = scrollBehavior
                 )
@@ -145,36 +154,61 @@ fun GroupScreenContent(
                         )
                     }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
-                        contentPadding = PaddingValues(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    val visibleGroups = state.visibleGroups
+                    Column(
+                        modifier = Modifier.fillMaxSize()
                     ) {
-                        items(
-                            items = state.groups,
-                            key = { it.groupId }
-                        ) {
+                        GroupFilterField(
+                            query = state.filterQuery,
+                            onQueryChange = {
+                                processIntent(GroupsIntent.ChangeFilterQuery(it))
+                            },
+                            modifier = Modifier.padding(4.dp)
+                        )
+                        if (visibleGroups.isEmpty()) {
                             Box(
-                                modifier = Modifier
-                                    .animateItem()
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
                             ) {
-                                GroupCard(
-                                    group = it,
-                                    onGroupDeleteClicked = {
-                                        processIntent(GroupsIntent.ToggleDeleteDialog(it))
-                                    },
-                                    onGroupClicked = {
-                                        processIntent(GroupsIntent.NavigateToChangeGroupScreen(it))
-                                    },
-                                    deleteEnabled = true
+                                Text(
+                                    text = stringResource(R.string.no_data_found),
+                                    fontSize = 24.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                                contentPadding = PaddingValues(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                items(
+                                    items = visibleGroups,
+                                    key = { it.groupId }
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .animateItem()
+                                    ) {
+                                        GroupCard(
+                                            group = it,
+                                            onGroupDeleteClicked = {
+                                                processIntent(GroupsIntent.ToggleDeleteDialog(it))
+                                            },
+                                            onGroupClicked = {
+                                                processIntent(GroupsIntent.NavigateToChangeGroupScreen(it))
+                                            },
+                                            deleteEnabled = true,
+                                            postCount = state.postCounts[it.groupId] ?: 0,
+                                            errorMessage = state.loadErrors[it.groupId]
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                }
-                if (state.showCircularIndication) {
-                    CenteredLoadingIndicator()
                 }
             }
             AddModalDialog(
@@ -209,6 +243,58 @@ fun GroupScreenContent(
                 },
                 onConfirmClicked = {
                     processIntent(GroupsIntent.DeleteAllPosts)
+                }
+            )
+            BulkActionsDialog(
+                showDialog = state.showBulkDialog,
+                hasGroups = state.groups.isNotEmpty(),
+                isLoading = state.tasks.isActive,
+                showDeleteLiked = state.canDeleteLiked,
+                isDeletingLiked = state.tasks.isPending(TaskType.CLEAN_LIKED),
+                onDeleteLikedClicked = {
+                    processIntent(GroupsIntent.ToggleBulkDialog)
+                    processIntent(GroupsIntent.ToggleLikedCleanupDialog)
+                },
+                onDismiss = {
+                    processIntent(GroupsIntent.ToggleBulkDialog)
+                },
+                onSetDateClicked = {
+                    processIntent(GroupsIntent.SetAllLastFetchDate(it))
+                    processIntent(GroupsIntent.ToggleBulkDialog)
+                },
+                onDownloadClicked = {
+                    processIntent(GroupsIntent.ToggleBulkDialog)
+                    processIntent(GroupsIntent.ToggleDownloadDialog)
+                },
+                onDeletePostsClicked = {
+                    processIntent(GroupsIntent.ToggleBulkDialog)
+                    processIntent(GroupsIntent.ToggleDeleteAllDialog)
+                },
+                onDeleteGroupsClicked = {
+                    processIntent(GroupsIntent.ToggleBulkDialog)
+                    processIntent(GroupsIntent.ToggleDeleteAllGroupsDialog)
+                }
+            )
+            DeleteModalDialog(
+                title = stringResource(R.string.delete_all_groups),
+                description = stringResource(R.string.delete_all_groups_dialog_question),
+                showDialog = state.showDeleteAllGroupsDialog,
+                onDismiss = {
+                    processIntent(GroupsIntent.ToggleDeleteAllGroupsDialog)
+                },
+                onConfirmClicked = {
+                    processIntent(GroupsIntent.DeleteAllGroups)
+                }
+            )
+            DeleteModalDialog(
+                title = stringResource(R.string.delete_liked_posts),
+                description = stringResource(R.string.delete_liked_posts_all_question),
+                showDialog = state.showLikedCleanupDialog,
+                onDismiss = {
+                    processIntent(GroupsIntent.ToggleLikedCleanupDialog)
+                },
+                onConfirmClicked = {
+                    processIntent(GroupsIntent.DeleteLikedPosts)
                 }
             )
             DownloadModalDialog(

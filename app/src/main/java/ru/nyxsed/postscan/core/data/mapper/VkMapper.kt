@@ -68,6 +68,11 @@ class VkMapper {
         return result
     }
 
+    /** Отметки "мне нравится" по постам: (ownerId, postId) - стоит ли лайк */
+    fun mapWallGetResponseToLikes(response: WallGetResponse): Map<Pair<Long, Long>, Boolean> =
+        response.content?.items.orEmpty()
+            .associate { post -> (post.ownerId to post.id) to ((post.likes?.userLikes ?: 0) > 0) }
+
     fun mapGroupsGetResponseToGroups(response: GroupsGetResponse): List<Group> {
         val result = mutableListOf<Group>()
 

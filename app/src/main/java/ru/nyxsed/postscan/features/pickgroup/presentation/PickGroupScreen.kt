@@ -31,8 +31,10 @@ import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.domain.models.PickGroupMode
 import ru.nyxsed.postscan.core.event.CollectUiEvent
+import ru.nyxsed.postscan.core.util.filterByQuery
 import ru.nyxsed.postscan.uikit.components.DeleteModalDialog
 import ru.nyxsed.postscan.uikit.components.GroupCard
+import ru.nyxsed.postscan.uikit.components.GroupFilterField
 
 /**
  * Экран выбора группы для загрузки постов
@@ -103,6 +105,13 @@ fun PickGroupContent(
                     }
 
                     PickGroupMode.USER -> {
+                        GroupFilterField(
+                            query = state.filterQuery,
+                            onQueryChange = {
+                                processIntent(PickGroupIntent.ChangeFilterQuery(it))
+                            },
+                            modifier = Modifier.padding(4.dp)
+                        )
                         GroupsLazyColumn(
                             state = state,
                             onGroupCardClicked = {
@@ -212,7 +221,7 @@ fun GroupsLazyColumn(
 
     val fetchedGroups = when (state.mode) {
         PickGroupMode.LOADING -> emptyList()
-        PickGroupMode.USER -> state.fetchedGroups
+        PickGroupMode.USER -> state.fetchedGroups.filterByQuery(state.filterQuery)
         PickGroupMode.SEARCH -> state.fetchedGroups
     }
 

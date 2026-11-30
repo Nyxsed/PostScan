@@ -3,7 +3,10 @@ package ru.nyxsed.postscan.uikit.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ru.nyxsed.postscan.R
+import ru.nyxsed.postscan.core.util.Constants.isValidDate
 import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
 
@@ -32,7 +36,6 @@ fun DownloadModalDialog(
     val currentTime = System.currentTimeMillis().toStringDate().replace(".", "")
     var startDate by remember { mutableStateOf(currentTime) }
     var endDate by remember { mutableStateOf(currentTime) }
-    val regex = Regex("^([0-2][0-9]|3[01])(0[1-9]|1[0-2])[0-9]{4}$")
 
     if (showDialog) {
         Dialog(
@@ -47,7 +50,7 @@ fun DownloadModalDialog(
                     modifier = Modifier
                         .padding(16.dp)
                         .fillMaxWidth()
-                        .height(300.dp)
+                        .verticalScroll(rememberScrollState())
                 ) {
                     Text(
                         text = stringResource(R.string.download_posts),
@@ -55,7 +58,7 @@ fun DownloadModalDialog(
                     )
                     Text(
                         modifier = Modifier
-                            .weight(1f),
+                            .padding(vertical = 8.dp),
                         text = stringResource(R.string.download_posts_in_this_range)
                     )
                     DatePickerTextField(
@@ -76,7 +79,7 @@ fun DownloadModalDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 10.dp),
-                        enabled = regex.matches(startDate) && regex.matches(endDate) && startDate.toDateLong() <= endDate.toDateLong(),
+                        enabled = startDate.isValidDate() && endDate.isValidDate() && startDate.toDateLong() <= endDate.toDateLong(),
                         onClick = {
                             onDownloadClicked(startDate, endDate)
                         }
@@ -123,7 +126,7 @@ fun DeleteModalDialog(
                     modifier = Modifier
                         .padding(16.dp)
                         .fillMaxWidth()
-                        .height(200.dp)
+                        .heightIn(min = 200.dp)
                 ) {
                     Text(
                         text = title,
@@ -131,7 +134,7 @@ fun DeleteModalDialog(
                     )
                     Text(
                         modifier = Modifier
-                            .weight(1f),
+                            .padding(vertical = 8.dp),
                         text = description
                     )
                     TextButton(

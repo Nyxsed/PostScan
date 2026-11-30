@@ -1,5 +1,6 @@
 package ru.nyxsed.postscan.features.posts.presentation
 
+import ru.nyxsed.postscan.core.domain.background.BackgroundTasksState
 import ru.nyxsed.postscan.core.domain.models.Group
 
 data class PostsState(
@@ -8,6 +9,8 @@ data class PostsState(
     // null, пока сортировка не прочитана из настроек
     val sortOption: SortOption? = null,
     val settingUseMihon: Boolean = false,
+    val settingAutoDeleteViewed: Boolean = false,
     val showedTutorial: Boolean = false,
-    val isRefreshing: Boolean = false
+    val isRefreshing: Boolean = false,
+    val tasks: BackgroundTasksState = BackgroundTasksState(),
 )

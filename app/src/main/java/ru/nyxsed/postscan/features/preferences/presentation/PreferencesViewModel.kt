@@ -65,6 +65,9 @@ class PreferencesViewModel(
         observeBooleanSetting(SettingKey.USE_MIHON) { setting ->
             _state.update { it.copy(useMihon = setting) }
         }
+        observeBooleanSetting(SettingKey.AUTO_DELETE_VIEWED) { setting ->
+            _state.update { it.copy(autoDeleteViewed = setting) }
+        }
         observeBooleanSetting(SettingKey.NOT_LOAD_LIKED_POSTS) { setting ->
             _state.update { it.copy(notLoadLikedPosts = setting) }
         }

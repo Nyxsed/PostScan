@@ -8,6 +8,8 @@ data class PickGroupState (
     val existingGroups: List<Group> = emptyList(),
     val fetchedGroups: List<Group> = emptyList(),
     val searchQuery: String = "",
+    // поиск по списку подписок
+    val filterQuery: String = "",
     val showDeleteDialog: Boolean = false,
     val groupToDelete: Group? = null
 )

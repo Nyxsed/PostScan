@@ -64,6 +64,11 @@ class PickGroupViewModel(
     }
 
     fun processIntent(intent: PickGroupIntent) {
+        // текст поиска меняется сразу, иначе курсор в поле может прыгать
+        if (intent is PickGroupIntent.ChangeFilterQuery) {
+            _state.update { it.copy(filterQuery = intent.query) }
+            return
+        }
         viewModelScope.launch {
             when (intent) {
                 PickGroupIntent.DeleteGroupWithPosts -> deleteGroupWithPosts()
@@ -72,6 +77,7 @@ class PickGroupViewModel(
                 is PickGroupIntent.ToggleDeleteDialog -> toggleDeleteDialog(intent.group)
                 is PickGroupIntent.AddGroup -> addGroupUseCase(intent.group)
                 is PickGroupIntent.FetchGroups -> fetchGroups(intent.query)
+                is PickGroupIntent.ChangeFilterQuery -> Unit
             }
         }
     }
