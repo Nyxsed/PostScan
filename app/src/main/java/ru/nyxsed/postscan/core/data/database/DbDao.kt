@@ -24,12 +24,19 @@ interface DbDao {
     @Delete
     suspend fun deletePost(post: PostEntity)
 
+    @Query("UPDATE posts SET isLiked = :isLiked WHERE ownerId = :ownerId AND postId = :postId")
+    suspend fun updatePostLike(ownerId: Long, postId: Long, isLiked: Boolean)
+
     // groupId = 0 - посты всех групп
     @Query("SELECT * FROM posts WHERE :groupId = 0 OR ABS(ownerId) = :groupId ORDER BY publicationDate ASC, ownerId, postId")
     fun getPostsAscending(groupId: Long): PagingSource<Int, PostEntity>
 
     @Query("SELECT * FROM posts WHERE :groupId = 0 OR ABS(ownerId) = :groupId ORDER BY publicationDate DESC, ownerId DESC, postId DESC")
     fun getPostsDescending(groupId: Long): PagingSource<Int, PostEntity>
+
+    // groupId = 0 - посты всех групп
+    @Query("SELECT * FROM posts WHERE :groupId = 0 OR ABS(ownerId) = :groupId ORDER BY publicationDate DESC")
+    suspend fun getPostsSnapshot(groupId: Long): List<PostEntity>
 
     @Query("SELECT ABS(ownerId) AS groupId, COUNT(*) AS postCount FROM posts GROUP BY ABS(ownerId)")
     fun getPostCounts(): Flow<List<GroupPostCountEntity>>
@@ -59,6 +66,9 @@ interface DbDao {
 
     @Query("DELETE FROM groups")
     suspend fun deleteAllGroups()
+
+    @Query("UPDATE groups SET lastFetchDate = :lastFetchDate")
+    suspend fun updateAllGroupsLastFetchDate(lastFetchDate: Long)
 
     @Delete
     suspend fun deleteGroup(group: GroupEntity)

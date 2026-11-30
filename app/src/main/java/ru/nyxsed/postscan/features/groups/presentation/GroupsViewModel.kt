@@ -12,26 +12,30 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.nyxsed.postscan.R
+import ru.nyxsed.postscan.core.domain.background.BackgroundTask
+import ru.nyxsed.postscan.core.domain.background.BackgroundTasks
+import ru.nyxsed.postscan.core.domain.background.TaskType
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.domain.models.PickGroupMode
 import ru.nyxsed.postscan.core.domain.models.SettingKey
-import ru.nyxsed.postscan.core.domain.usecase.AddPostUseCase
 import ru.nyxsed.postscan.core.domain.usecase.DeleteGroupPostsUseCase
 import ru.nyxsed.postscan.core.domain.usecase.DeleteGroupUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetAllGroupsUseCase
-import ru.nyxsed.postscan.core.domain.usecase.GetPostsForGroupDateIntervalUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingBooleanUseCase
-import ru.nyxsed.postscan.core.domain.util.NotificationHelper
+import ru.nyxsed.postscan.core.domain.util.GroupLoadErrors
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.features.changegroup.presentation.ChangeGroupScreen
+import ru.nyxsed.postscan.features.groups.domain.usecase.DeleteAllGroupsUseCase
 import ru.nyxsed.postscan.features.groups.domain.usecase.DeleteAllPostsUseCase
+import ru.nyxsed.postscan.features.groups.domain.usecase.SetAllGroupsLastFetchDateUseCase
 import ru.nyxsed.postscan.features.login.presentation.LoginScreen
 import ru.nyxsed.postscan.features.pickgroup.presentation.PickGroupScreen
+import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostCountsUseCase
 
 class GroupsViewModel(
     private val getResourceUseCase: GetResourceUseCase,
@@ -43,9 +47,11 @@ class GroupsViewModel(
     private val deleteGroupUseCase: DeleteGroupUseCase,
     private val deleteGroupPostsUseCase: DeleteGroupPostsUseCase,
     private val deleteAllPostsUseCase: DeleteAllPostsUseCase,
-    private val addPostUseCase: AddPostUseCase,
-    private val getPostsForGroupDateIntervalUseCase: GetPostsForGroupDateIntervalUseCase,
-    private val notificationHelper: NotificationHelper,
+    private val deleteAllGroupsUseCase: DeleteAllGroupsUseCase,
+    private val setAllGroupsLastFetchDateUseCase: SetAllGroupsLastFetchDateUseCase,
+    private val groupLoadErrors: GroupLoadErrors,
+    private val backgroundTasks: BackgroundTasks,
+    private val getPostCountsUseCase: GetPostCountsUseCase,
 ) : ViewModel() {
 
     private val _uiEventFlow = MutableSharedFlow<UiEvent>(replay = 0, extraBufferCapacity = 1)
@@ -55,6 +61,28 @@ class GroupsViewModel(
     val state = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            getPostCountsUseCase().collect { counts ->
+                _state.update { it.copy(postCounts = counts) }
+            }
+        }
+        viewModelScope.launch {
+            getSettingBooleanFlowUseCase(SettingKey.NOT_LOAD_LIKED_POSTS)
+                .distinctUntilChanged()
+                .collect { setting ->
+                    _state.update { it.copy(canDeleteLiked = setting) }
+                }
+        }
+        viewModelScope.launch {
+            backgroundTasks.state.collect { tasks ->
+                _state.update { it.copy(tasks = tasks) }
+            }
+        }
+        viewModelScope.launch {
+            groupLoadErrors.errors.collect { errors ->
+                _state.update { it.copy(loadErrors = errors) }
+            }
+        }
         viewModelScope.launch {
             getSettingBooleanFlowUseCase(SettingKey.SHOWED_TUTORIAL_GROUPS)
                 .distinctUntilChanged()
@@ -70,6 +98,11 @@ class GroupsViewModel(
     }
 
     fun processIntent(intent: GroupsIntent) {
+        // текст поиска меняется сразу, иначе курсор в поле может прыгать
+        if (intent is GroupsIntent.ChangeFilterQuery) {
+            _state.update { it.copy(filterQuery = intent.query) }
+            return
+        }
         viewModelScope.launch {
             when (intent) {
                 GroupsIntent.DeleteGroupWithPosts -> deleteGroupWithPosts()
@@ -82,6 +115,15 @@ class GroupsViewModel(
                 is GroupsIntent.NavigateToPickScreen -> navigateToPickScreen(intent.dest)
                 GroupsIntent.DeleteAllPosts -> deleteAllPosts()
                 is GroupsIntent.LoadPosts -> loadPosts(intent.startDate, intent.endDate)
+                GroupsIntent.ToggleBulkDialog -> _state.update { it.copy(showBulkDialog = !it.showBulkDialog) }
+                GroupsIntent.ToggleDeleteAllGroupsDialog -> toggleDeleteAllGroupsDialog()
+                GroupsIntent.DeleteAllGroups -> deleteAllGroups()
+                is GroupsIntent.SetAllLastFetchDate -> setAllLastFetchDate(intent.date)
+                GroupsIntent.ToggleLikedCleanupDialog -> toggleLikedCleanupDialog()
+                GroupsIntent.DeleteLikedPosts -> deleteLikedPosts()
+                GroupsIntent.CancelTasks -> backgroundTasks.cancel()
+                GroupsIntent.DismissTaskResult -> backgroundTasks.dismissResult()
+                is GroupsIntent.ChangeFilterQuery -> Unit
             }
         }
     }
@@ -90,6 +132,7 @@ class GroupsViewModel(
         viewModelScope.launch {
             deleteGroupUseCase(_state.value.groupToDelete!!)
             deleteGroupPostsUseCase(_state.value.groupToDelete!!)
+            groupLoadErrors.clear(_state.value.groupToDelete!!.groupId)
             toggleDeleteDialog()
         }
     }
@@ -145,34 +188,49 @@ class GroupsViewModel(
         }
     }
 
-    private fun loadPosts(startDate: String, endDate: String) {
-        val startDateUnix = startDate.toDateLong()
-        val endDateUnix = endDate.toDateLong()
+    private fun toggleLikedCleanupDialog() {
+        _state.update { it.copy(showLikedCleanupDialog = !it.showLikedCleanupDialog) }
+    }
 
-        viewModelScope.launch {
-            notificationHelper.initNotification()
-            _state.update { it.copy(showCircularIndication = true) }
-            try {
-                state.value.groups.forEachIndexed { index, group ->
-                    val postEntities = getPostsForGroupDateIntervalUseCase(
-                        group = group,
-                        startDate = startDateUnix,
-                        endDate = endDateUnix + 86399000
-                    )
-                    addPostUseCase(postEntities)
-
-                    val percentage = (index + 1) * 100 / state.value.groups.size
-                    notificationHelper.updateProgressNotification(percentage)
-
-                }
-                notificationHelper.completeNotification()
-                _state.update { it.copy(showCircularIndication = false) }
-            } catch (e: Exception) {
-                _uiEventFlow.emit(UiEvent.ShowToast(e.message!!))
-                notificationHelper.errorNotification(e.message!!)
-                _state.update { it.copy(showCircularIndication = false) }
-            }
+    private suspend fun deleteLikedPosts() {
+        toggleLikedCleanupDialog()
+        if (!isInternetAvailableUseCase()) {
+            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.no_internet_connection)))
+            return
         }
+        if (!isTokenValidUseCase()) {
+            _uiEventFlow.emit(UiEvent.NavigateTo(LoginScreen))
+            return
+        }
+        backgroundTasks.enqueue(BackgroundTask(TaskType.CLEAN_LIKED))
+    }
+
+    private fun toggleDeleteAllGroupsDialog() {
+        _state.update { it.copy(showDeleteAllGroupsDialog = !it.showDeleteAllGroupsDialog) }
+    }
+
+    private fun deleteAllGroups() {
+        viewModelScope.launch {
+            deleteAllGroupsUseCase()
+            groupLoadErrors.clearAll()
+            toggleDeleteAllGroupsDialog()
+        }
+    }
+
+    private suspend fun setAllLastFetchDate(date: String) {
+        setAllGroupsLastFetchDateUseCase(date.toDateLong())
+        _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.date_set_for_all_groups)))
+    }
+
+    private suspend fun loadPosts(startDate: String, endDate: String) {
         toggleDownloadDialog()
+        backgroundTasks.enqueue(
+            BackgroundTask(
+                type = TaskType.LOAD_PERIOD,
+                startDate = startDate.toDateLong(),
+                // конечная дата включается целиком
+                endDate = endDate.toDateLong() + 86399000,
+            )
+        )
     }
 }

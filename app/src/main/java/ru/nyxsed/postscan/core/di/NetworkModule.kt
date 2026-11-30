@@ -6,15 +6,27 @@ import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import ru.nyxsed.postscan.core.data.network.ApiService
+import ru.nyxsed.postscan.core.data.network.VkRateLimitInterceptor
 import ru.nyxsed.postscan.core.util.Constants.VK_BASE_URL
+
+/**
+ * Пишет в лог только адреса запросов и коды ответов, без токена VK.
+ * Заголовки и тела не пишутся: токен передаётся и в теле POST-запроса, где его не скрыть
+ */
+fun createLoggingInterceptor(
+    logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT,
+) = HttpLoggingInterceptor(logger).apply {
+    level = HttpLoggingInterceptor.Level.BASIC
+    redactQueryParams("access_token")
+}
 
 val networkModule = module {
     // Retrofit dependencies
     single<OkHttpClient> {
         OkHttpClient.Builder()
-            .addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BODY
-            })
+            // первым, чтобы ожидание очереди не входило в замеренное логом время запроса
+            .addInterceptor(VkRateLimitInterceptor())
+            .addInterceptor(createLoggingInterceptor())
             .build()
     }
 

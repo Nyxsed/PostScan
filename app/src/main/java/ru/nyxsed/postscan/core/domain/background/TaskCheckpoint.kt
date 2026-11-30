@@ -1,0 +1,14 @@
+package ru.nyxsed.postscan.core.domain.background
+
+/**
+ * Что уже сделано в задаче. По нему задача, остановленная системой, продолжает работу
+ *
+ * @param networkFailures сколько раз подряд задача прерывалась из-за сети
+ */
+data class TaskCheckpoint(
+    val doneGroupIds: Set<Long> = emptySet(),
+    val failedGroups: Int = 0,
+    val deleted: Int = 0,
+    val unchecked: Int = 0,
+    val networkFailures: Int = 0,
+)

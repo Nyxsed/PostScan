@@ -11,12 +11,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.ImagePagerArgs
 import ru.nyxsed.postscan.core.domain.models.Post
 import ru.nyxsed.postscan.core.domain.models.SettingKey
 import ru.nyxsed.postscan.core.domain.usecase.*
-import ru.nyxsed.postscan.core.domain.util.NotificationHelper
+import ru.nyxsed.postscan.core.domain.background.BackgroundTask
+import ru.nyxsed.postscan.core.domain.background.BackgroundTasks
+import ru.nyxsed.postscan.core.domain.background.TaskType
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.core.event.UiEvent.*
 import ru.nyxsed.postscan.features.comments.presentation.CommentsScreen
@@ -35,16 +40,17 @@ class PostsViewModel(
     private val getPostCountsUseCase: GetPostCountsUseCase,
     private val getAllGroupsUseCase: GetAllGroupsUseCase,
     private val addPostUseCase: AddPostUseCase,
-    private val updateGroupUseCase: UpdateGroupUseCase,
     private val deletePostUseCase: DeletePostUseCase,
-    private val getPostsForGroupUseCase: GetPostsForGroupUseCase,
-    private val notificationHelper: NotificationHelper,
     private val getSettingBooleanFlowUseCase: GetSettingBooleanFlowUseCase,
+    private val backgroundTasks: BackgroundTasks,
+    private val refreshPostLikesUseCase: RefreshPostLikesUseCase,
 ) : ViewModel() {
 
     private companion object {
         // больше, чем страниц одновременно держит HorizontalPager
         const val MAX_CACHED_FEEDS = 6
+
+        val FAST_SCROLL_WARNING_INTERVAL = 4.seconds
     }
 
     private val _uiEventFlow = MutableSharedFlow<UiEvent>()
@@ -79,6 +85,22 @@ class PostsViewModel(
         return Feed(posts, job)
     }
 
+    /**
+     * Обновляет отметки лайков у постов. Ошибки не показываются: остаётся сохранённая отметка
+     *
+     * @return false, если проверить не удалось
+     */
+    suspend fun refreshLikes(posts: List<Post>): Boolean =
+        try {
+            refreshPostLikesUseCase(posts)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("PostLikes", "Не удалось проверить лайки", e)
+            false
+        }
+
     private var refreshJob: Job? = null
 
     init {
@@ -88,6 +110,12 @@ class PostsViewModel(
             _state.update { it.copy(sortOption = settingSortOption) }
         }
         observeBooleanSettings()
+
+        viewModelScope.launch {
+            backgroundTasks.state.collect { tasks ->
+                _state.update { it.copy(tasks = tasks, isRefreshing = tasks.isPending(TaskType.UPDATE_ALL)) }
+            }
+        }
 
         viewModelScope.launch {
             getPostCountsUseCase()
@@ -106,6 +134,9 @@ class PostsViewModel(
     private fun observeBooleanSettings() {
         observeBooleanSetting(SettingKey.USE_MIHON) { setting ->
             _state.update { it.copy(settingUseMihon = setting) }
+        }
+        observeBooleanSetting(SettingKey.AUTO_DELETE_VIEWED) { setting ->
+            _state.update { it.copy(settingAutoDeleteViewed = setting) }
         }
         observeBooleanSetting(SettingKey.SHOWED_TUTORIAL_POSTS) { setting ->
             _state.update { it.copy(showedTutorial = setting) }
@@ -144,40 +175,18 @@ class PostsViewModel(
                 }
 
                 PostsIntent.RefreshPosts -> refreshPosts()
+                PostsIntent.CancelTasks -> backgroundTasks.cancel()
+                PostsIntent.DismissTaskResult -> backgroundTasks.dismissResult()
                 PostsIntent.ShowedTutorial -> {
                     _state.update { it.copy(showedTutorial = true) }
                     setSettingBooleanUseCase(SettingKey.SHOWED_TUTORIAL_POSTS, true)
                 }
 
                 is PostsIntent.DeletePost -> deletePost(intent.post)
+                // без snackbar: при прокрутке он появлялся бы на каждом посте
+                is PostsIntent.DeleteViewedPost -> deletePostUseCase(intent.post)
+                PostsIntent.WarnFastScroll -> warnFastScroll()
             }
-        }
-    }
-
-    private suspend fun loadPosts() {
-        notificationHelper.initNotification()
-        try {
-            val groups = _state.value.groups
-            groups.forEachIndexed { index, group ->
-                val postEntities = getPostsForGroupUseCase(group)
-                addPostUseCase(postEntities)
-
-                val updatedGroup = group.copy(
-                    lastFetchDate = (System.currentTimeMillis())
-                )
-                updateGroupUseCase(updatedGroup)
-
-                val percentage = (index + 1) * 100 / groups.size
-                notificationHelper.updateProgressNotification(percentage)
-            }
-            notificationHelper.completeNotification()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e("LoadPosts", "Ошибка при загрузке постов", e)
-            val message = e.message ?: e.javaClass.simpleName
-            _uiEventFlow.emit(ShowToast(message))
-            notificationHelper.errorNotification(message)
         }
     }
 
@@ -202,11 +211,22 @@ class PostsViewModel(
         }
     }
 
+    private var fastScrollWarningTime: TimeMark? = null
+
+    // несколько быстрых взмахов подряд не должны копить очередь из сообщений
+    private suspend fun warnFastScroll() {
+        val lastWarning = fastScrollWarningTime
+        if (lastWarning != null && lastWarning.elapsedNow() < FAST_SCROLL_WARNING_INTERVAL) return
+        fastScrollWarningTime = TimeSource.Monotonic.markNow()
+        _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.fast_scroll_warning)))
+    }
+
     private fun refreshPosts() {
         if (refreshJob?.isActive == true) return
         // индикатор включается сразу, иначе жест обновления останется без ответа
         _state.update { it.copy(isRefreshing = true) }
         refreshJob = viewModelScope.launch {
+            var isEnqueued = false
             try {
                 if (!isInternetAvailableUseCase()) {
                     _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.no_internet_connection)))
@@ -224,9 +244,13 @@ class PostsViewModel(
                 }
 
                 _uiEventFlow.emit(Scroll())
-                loadPosts()
+                backgroundTasks.enqueue(BackgroundTask(TaskType.UPDATE_ALL))
+                isEnqueued = true
             } finally {
-                _state.update { it.copy(isRefreshing = false) }
+                // дальше индикатор следует за состоянием задачи
+                if (!isEnqueued) {
+                    _state.update { it.copy(isRefreshing = it.tasks.isPending(TaskType.UPDATE_ALL)) }
+                }
             }
         }
     }

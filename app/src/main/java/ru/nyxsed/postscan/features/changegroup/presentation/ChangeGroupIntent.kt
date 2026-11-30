@@ -8,5 +8,9 @@ sealed class ChangeGroupIntent {
     object UpdateGroup : ChangeGroupIntent()
     object OpenGroupUri : ChangeGroupIntent()
     object DeleteGroupPosts : ChangeGroupIntent()
+    object ToggleLikedCleanupDialog : ChangeGroupIntent()
+    object DeleteLikedPosts : ChangeGroupIntent()
+    object CancelTasks : ChangeGroupIntent()
+    object DismissTaskResult : ChangeGroupIntent()
     data class LoadPosts(val startDate: String, val endDate: String) : ChangeGroupIntent()
 }

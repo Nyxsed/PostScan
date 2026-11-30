@@ -7,6 +7,7 @@ sealed class ImagePagerIntent {
     object ToggleMenu : ImagePagerIntent()
     object ImageTutorialCompleted : ImagePagerIntent()
     object NavigateBack : ImagePagerIntent()
+    class CheckLike(val pageIndex: Int) : ImagePagerIntent()
     class FindImage(val link: String, val source: String) :  ImagePagerIntent()
     class OpenPostUri(val content: Content) :  ImagePagerIntent()
 }

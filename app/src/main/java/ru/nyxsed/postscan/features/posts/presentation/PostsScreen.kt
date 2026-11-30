@@ -1,5 +1,6 @@
 package ru.nyxsed.postscan.features.posts.presentation
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -14,12 +15,16 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -28,8 +33,11 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import com.composegears.tiamat.compose.navController
 import com.composegears.tiamat.compose.navDestination
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import ru.nyxsed.postscan.R
@@ -39,7 +47,12 @@ import ru.nyxsed.postscan.core.util.Constants.VK_URL
 import ru.nyxsed.postscan.core.util.Constants.VK_WALL_URL
 import ru.nyxsed.postscan.core.util.Constants.findOrFirst
 import ru.nyxsed.postscan.features.groups.presentation.GroupsScreen
+import ru.nyxsed.postscan.features.posts.domain.autodelete.ScrollSpeedGuard
+import ru.nyxsed.postscan.features.posts.domain.autodelete.ViewedPostsTracker
+import ru.nyxsed.postscan.features.posts.domain.autodelete.ViewportSnapshot
+import ru.nyxsed.postscan.features.posts.domain.autodelete.VisiblePost
 import ru.nyxsed.postscan.features.preferences.presentation.PreferencesScreen
+import ru.nyxsed.postscan.uikit.components.BackgroundTaskCard
 import ru.nyxsed.postscan.uikit.components.MAX_VISIBLE_IMAGES
 import kotlin.math.absoluteValue
 
@@ -50,6 +63,9 @@ private const val ALL_GROUPS = 0L
 
 /** На сколько постов вперёд заранее загружаются превью */
 private const val PREFETCH_POSTS = 3
+
+/** Пауза после прокрутки, прежде чем проверить лайки */
+private const val LIKES_CHECK_DELAY = 500L
 
 /**
  * Экран постов, входная точка приложения
@@ -83,6 +99,7 @@ val PostsScreen by navDestination<Unit> {
         pagerState = pagerState,
         listStates = listStates,
         postsFor = postsViewModel::postsFor,
+        refreshLikes = postsViewModel::refreshLikes,
         processIntent = {
             postsViewModel.processIntent(it)
         },
@@ -98,6 +115,7 @@ fun PostsScreenContent(
     pagerState: PagerState,
     listStates: MutableMap<Long, LazyListState>,
     postsFor: (Long, SortOption) -> Flow<PagingData<Post>>,
+    refreshLikes: suspend (List<Post>) -> Boolean,
     processIntent: (PostsIntent) -> Unit,
     snackbarHostState: SnackbarHostState,
 ) {
@@ -154,10 +172,15 @@ fun PostsScreenContent(
                         }
                     )
                 }
-                if (state.isRefreshing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
             }
+        },
+        bottomBar = {
+            BackgroundTaskCard(
+                state = state.tasks,
+                onCancelClicked = { processIntent(PostsIntent.CancelTasks) },
+                onDismissClicked = { processIntent(PostsIntent.DismissTaskResult) },
+                modifier = Modifier.navigationBarsPadding()
+            )
         },
         snackbarHost = {
             SnackbarHost(
@@ -195,6 +218,7 @@ fun PostsScreenContent(
                                 sortOption = sortOption,
                                 state = state,
                                 postsFor = postsFor,
+                                refreshLikes = refreshLikes,
                                 listStates = listStates,
                                 processIntent = processIntent,
                             )
@@ -212,6 +236,7 @@ private fun PostsList(
     sortOption: SortOption,
     state: PostsState,
     postsFor: (Long, SortOption) -> Flow<PagingData<Post>>,
+    refreshLikes: suspend (List<Post>) -> Boolean,
     listStates: MutableMap<Long, LazyListState>,
     processIntent: (PostsIntent) -> Unit,
 ) {
@@ -224,16 +249,28 @@ private fun PostsList(
     }
 
     PrefetchImages(listState = listState, posts = posts)
+    CheckVisibleLikes(listState = listState, posts = posts, refreshLikes = refreshLikes)
+
+    val autoDeleteConnection = rememberAutoDeleteConnection(
+        enabled = state.settingAutoDeleteViewed,
+        sortOption = sortOption,
+        listState = listState,
+        posts = posts,
+        onPostViewed = { processIntent(PostsIntent.DeleteViewedPost(it)) },
+        onTooFast = { processIntent(PostsIntent.WarnFastScroll) },
+    )
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(autoDeleteConnection?.let { Modifier.nestedScroll(it) } ?: Modifier),
         contentPadding = PaddingValues(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(
             count = posts.itemCount,
-            key = posts.itemKey { "${it.ownerId}_${it.postId}" }
+            key = posts.itemKey { it.listKey }
         ) { index ->
             val item = posts[index]
             Box(
@@ -276,6 +313,116 @@ private fun PostsList(
                 }
             }
         }
+    }
+}
+
+/**
+ * Следит за прокруткой списка пользователем и сообщает о постах, оставшихся далеко позади.
+ * Программная прокрутка, загрузка постов и смена сортировки через вложенную прокрутку не проходят,
+ * поэтому ничего не удаляют
+ *
+ * @return null, если режим выключен
+ */
+@Composable
+private fun rememberAutoDeleteConnection(
+    enabled: Boolean,
+    sortOption: SortOption,
+    listState: LazyListState,
+    posts: LazyPagingItems<Post>,
+    onPostViewed: (Post) -> Unit,
+    onTooFast: () -> Unit,
+): NestedScrollConnection? {
+    val currentOnPostViewed by rememberUpdatedState(onPostViewed)
+    val currentOnTooFast by rememberUpdatedState(onTooFast)
+    return remember(enabled, sortOption, listState, posts) {
+        if (!enabled) return@remember null
+        val tracker = ViewedPostsTracker(ascending = sortOption == SortOption.ASCENDING)
+        val speedGuard = ScrollSpeedGuard()
+
+        object : NestedScrollConnection {
+            private var before: ViewportSnapshot? = null
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                before = listState.snapshot(posts)
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                val previous = before ?: return Offset.Zero
+                before = null
+                // список мог не сдвинуться: край списка или горизонтальный свайп по вкладкам
+                if (consumed.y == 0f) return Offset.Zero
+
+                // отрицательный сдвиг - прокрутка вперёд, только она может удалять
+                if (consumed.y < 0f) {
+                    val wasBlocked = speedGuard.isBlocked
+                    val isBlocked = speedGuard.onScroll(
+                        timeMs = SystemClock.uptimeMillis(),
+                        distance = -consumed.y,
+                        screenHeight = listState.layoutInfo.viewportSize.height,
+                        isDrag = source == NestedScrollSource.UserInput,
+                    )
+                    if (isBlocked) {
+                        // начало быстрой прокрутки тоже могло попасть в пролистанные
+                        tracker.reset()
+                        if (!wasBlocked) currentOnTooFast()
+                        return Offset.Zero
+                    }
+                }
+                tracker.onScrolled(previous, listState.snapshot(posts)).forEach(currentOnPostViewed)
+                return Offset.Zero
+            }
+        }
+    }
+}
+
+/** Посты, которые сейчас на экране */
+private fun LazyListState.snapshot(posts: LazyPagingItems<Post>): ViewportSnapshot {
+    val info = layoutInfo
+    return ViewportSnapshot(
+        totalCount = info.totalItemsCount,
+        firstIndex = info.visibleItemsInfo.firstOrNull()?.index ?: 0,
+        posts = info.visibleItemsInfo.mapNotNull { item ->
+            val post = if (item.index < posts.itemCount) posts.peek(item.index) else null
+            // данные могли обновиться раньше, чем список перерисовался
+            if (post != null && item.key == post.listKey) VisiblePost(item.index, post) else null
+        }
+    )
+}
+
+private val Post.listKey: String
+    get() = "${ownerId}_$postId"
+
+/**
+ * Проверяет лайки у постов на экране. Каждый пост проверяется один раз,
+ * а после возвращения на экран (например из VK) - заново
+ */
+@Composable
+private fun CheckVisibleLikes(
+    listState: LazyListState,
+    posts: LazyPagingItems<Post>,
+    refreshLikes: suspend (List<Post>) -> Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(listState, posts) {
+        val checked = mutableSetOf<Pair<Long, Long>>()
+        val job = scope.launch {
+            snapshotFlow {
+                listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+                    if (info.index < posts.itemCount) posts.peek(info.index) else null
+                }
+            }
+                .distinctUntilChangedBy { visible -> visible.map { it.ownerId to it.postId } }
+                // во время быстрой прокрутки запросы не отправляются
+                .collectLatest { visible ->
+                    delay(LIKES_CHECK_DELAY)
+                    val unchecked = visible.filter { (it.ownerId to it.postId) !in checked }
+                    if (unchecked.isNotEmpty() && refreshLikes(unchecked)) {
+                        unchecked.forEach { checked.add(it.ownerId to it.postId) }
+                    }
+                }
+        }
+        onPauseOrDispose { job.cancel() }
     }
 }
 

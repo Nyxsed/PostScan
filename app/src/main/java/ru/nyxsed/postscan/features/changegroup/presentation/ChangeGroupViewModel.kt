@@ -7,31 +7,38 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.nyxsed.postscan.R
+import ru.nyxsed.postscan.core.domain.background.BackgroundTask
+import ru.nyxsed.postscan.core.domain.background.BackgroundTasks
+import ru.nyxsed.postscan.core.domain.background.TaskType
 import ru.nyxsed.postscan.core.domain.models.Group
-import ru.nyxsed.postscan.core.domain.usecase.AddPostUseCase
+import ru.nyxsed.postscan.core.domain.models.SettingKey
 import ru.nyxsed.postscan.core.domain.usecase.DeleteGroupPostsUseCase
-import ru.nyxsed.postscan.core.domain.usecase.GetPostsForGroupDateIntervalUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
+import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
+import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.UpdateGroupUseCase
-import ru.nyxsed.postscan.core.domain.util.NotificationHelper
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.core.util.Constants.VK_URL
 import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
+import ru.nyxsed.postscan.features.login.presentation.LoginScreen
+import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostCountsUseCase
 
 class ChangeGroupViewModel(
     private val group: Group,
     private val getResourceUseCase: GetResourceUseCase,
     private val isInternetAvailableUseCase: IsInternetAvailableUseCase,
-    private val getPostsForGroupDateIntervalUseCase: GetPostsForGroupDateIntervalUseCase,
-    private val addPostUseCase: AddPostUseCase,
     private val deleteGroupPostsUseCase: DeleteGroupPostsUseCase,
     private val updateGroupUseCase: UpdateGroupUseCase,
-    private val notificationHelper: NotificationHelper,
+    private val backgroundTasks: BackgroundTasks,
+    private val getSettingBooleanFlowUseCase: GetSettingBooleanFlowUseCase,
+    private val isTokenValidUseCase: IsTokenValidUseCase,
+    private val getPostCountsUseCase: GetPostCountsUseCase,
 ) : ViewModel() {
 
     private val _uiEventFlow = MutableSharedFlow<UiEvent>(replay = 0, extraBufferCapacity = 1)
@@ -41,6 +48,23 @@ class ChangeGroupViewModel(
     val state = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            getPostCountsUseCase().collect { counts ->
+                _state.update { it.copy(postCount = counts[group.groupId] ?: 0) }
+            }
+        }
+        viewModelScope.launch {
+            getSettingBooleanFlowUseCase(SettingKey.NOT_LOAD_LIKED_POSTS)
+                .distinctUntilChanged()
+                .collect { setting ->
+                    _state.update { it.copy(canDeleteLiked = setting) }
+                }
+        }
+        viewModelScope.launch {
+            backgroundTasks.state.collect { tasks ->
+                _state.update { it.copy(tasks = tasks) }
+            }
+        }
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -65,6 +89,10 @@ class ChangeGroupViewModel(
                 ChangeGroupIntent.OpenGroupUri -> openGroupUri()
                 is ChangeGroupIntent.LoadPosts -> loadPosts(changeGroupIntent.startDate, changeGroupIntent.endDate)
                 ChangeGroupIntent.DeleteGroupPosts -> deleteGroupPosts()
+                ChangeGroupIntent.ToggleLikedCleanupDialog -> toggleLikedCleanupDialog()
+                ChangeGroupIntent.DeleteLikedPosts -> deleteLikedPosts()
+                ChangeGroupIntent.CancelTasks -> backgroundTasks.cancel()
+                ChangeGroupIntent.DismissTaskResult -> backgroundTasks.dismissResult()
             }
         }
     }
@@ -94,29 +122,34 @@ class ChangeGroupViewModel(
         }
     }
 
-    private fun loadPosts(startDate: String, endDate: String) {
-        val startDateUnix = startDate.toDateLong()
-        val endDateUnix = endDate.toDateLong()
-
-        viewModelScope.launch {
-            notificationHelper.initNotification()
-            _state.update { it.copy(showCircularIndicator = true) }
-            try {
-                val postEntities = getPostsForGroupDateIntervalUseCase(
-                    group = group,
-                    startDate = startDateUnix,
-                    endDate = endDateUnix + 86399000
-                )
-                addPostUseCase(postEntities)
-                notificationHelper.completeNotification()
-                _state.update { it.copy(showCircularIndicator = false) }
-            } catch (e: Exception) {
-                _uiEventFlow.emit(UiEvent.ShowToast(e.message!!))
-                notificationHelper.errorNotification(e.message!!)
-                _state.update { it.copy(showCircularIndicator = false) }
-            }
-        }
+    private suspend fun loadPosts(startDate: String, endDate: String) {
         _state.update { it.copy(showDownloadDialog = !it.showDownloadDialog) }
+        backgroundTasks.enqueue(
+            BackgroundTask(
+                type = TaskType.LOAD_PERIOD,
+                groupId = group.groupId,
+                startDate = startDate.toDateLong(),
+                // конечная дата включается целиком
+                endDate = endDate.toDateLong() + 86399000,
+            )
+        )
+    }
+
+    private fun toggleLikedCleanupDialog() {
+        _state.update { it.copy(showLikedCleanupDialog = !it.showLikedCleanupDialog) }
+    }
+
+    private suspend fun deleteLikedPosts() {
+        toggleLikedCleanupDialog()
+        if (!isInternetAvailableUseCase()) {
+            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.no_internet_connection)))
+            return
+        }
+        if (!isTokenValidUseCase()) {
+            _uiEventFlow.emit(UiEvent.NavigateTo(LoginScreen))
+            return
+        }
+        backgroundTasks.enqueue(BackgroundTask(TaskType.CLEAN_LIKED, groupId = group.groupId))
     }
 
     private fun deleteGroupPosts() {

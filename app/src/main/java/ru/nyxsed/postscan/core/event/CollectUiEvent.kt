@@ -1,5 +1,6 @@
 package ru.nyxsed.postscan.core.event
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.material3.SnackbarDuration
@@ -20,6 +21,7 @@ import com.composegears.tiamat.navigation.NavController
 import com.composegears.tiamat.navigation.NavDestination
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.util.Constants.MANGA_SEARCH_ACTION
 
 /**
@@ -71,7 +73,11 @@ fun CollectUiEvent(
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         putExtra("query", cleanedText)
                     }
-                    context.startActivity(intent)
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, R.string.mihon_not_found, Toast.LENGTH_SHORT).show()
+                    }
                 }
 
                 is UiEvent.CopyToClipboard -> {

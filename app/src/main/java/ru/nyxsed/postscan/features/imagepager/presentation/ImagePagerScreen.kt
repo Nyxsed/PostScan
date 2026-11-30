@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,12 +48,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -75,6 +74,7 @@ import ru.nyxsed.postscan.core.util.Constants.SAUCENAO_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.TINEYE_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.TRACE_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.YANDEX_SEARCH_URL
+import ru.nyxsed.postscan.uikit.components.LikeButton
 
 /**
  * Экран просмотра контента поста
@@ -94,6 +94,12 @@ val ImagePagerScreen by navDestination<ImagePagerArgs> {
         initialPage = state.pageIndex,
         pageCount = { state.contentList.size }
     )
+
+    // лайк проверяется при перелистывании и после возвращения из VK
+    LifecycleResumeEffect(pagerState.currentPage) {
+        imagePagerViewModel.processIntent(ImagePagerIntent.CheckLike(pagerState.currentPage))
+        onPauseOrDispose { }
+    }
 
     CollectUiEvent(
         uiEventFlow = imagePagerViewModel.uiEventFlow,
@@ -374,19 +380,15 @@ fun ImagePagerContent(
                                 .fillMaxWidth()
                                 .background(Color.Black.copy(alpha = 0.6f))
                                 .padding(8.dp),
+                            horizontalArrangement = Arrangement.End,
                         ) {
-                            IconButton(
+                            LikeButton(
+                                isLiked = state.likes[pagerState.currentPage],
+                                emptyTint = Color.White,
                                 onClick = {
                                     processIntent(ImagePagerIntent.OpenPostUri(state.contentList[pagerState.currentPage]))
                                 }
-                            ) {
-                                Image(
-                                    modifier = Modifier
-                                        .size(24.dp),
-                                    painter = painterResource(R.drawable.vk_logo),
-                                    contentDescription = null
-                                )
-                            }
+                            )
                         }
                     }
                 }

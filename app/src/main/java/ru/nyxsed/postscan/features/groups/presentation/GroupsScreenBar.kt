@@ -2,7 +2,7 @@ package ru.nyxsed.postscan.features.groups.presentation
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -13,15 +13,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ru.nyxsed.postscan.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupsScreenBar(
-    onDownloadClicked: () -> Unit,
-    onDeleteClicked: () -> Unit,
+    onSettingsClicked: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     TopAppBar(
@@ -38,23 +37,13 @@ fun GroupsScreenBar(
         scrollBehavior = scrollBehavior,
         actions = {
             IconButton(
-                onClick = onDownloadClicked
+                onClick = onSettingsClicked
             ) {
                 Icon(
                     modifier = Modifier.size(24.dp),
-                    painter = painterResource(R.drawable.ic_download),
+                    imageVector = Icons.Filled.Settings,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    contentDescription = null,
-                )
-            }
-            IconButton(
-                onClick = onDeleteClicked
-            ) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    imageVector = Icons.Filled.Delete,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.bulk_actions),
                 )
             }
         }

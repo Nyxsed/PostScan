@@ -1,10 +1,10 @@
 package ru.nyxsed.postscan.features.posts.domain.usecase
 
-import kotlinx.coroutines.delay
 import ru.nyxsed.postscan.core.data.mapper.VkMapper
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.domain.models.Post
 import ru.nyxsed.postscan.core.domain.models.SettingKey
+import ru.nyxsed.postscan.core.domain.models.VkApiException
 import ru.nyxsed.postscan.core.domain.repository.DataStoreRepository
 import ru.nyxsed.postscan.core.domain.repository.VkRepository
 
@@ -27,10 +27,7 @@ class GetPostsForGroupUseCase(
                 ownerId = ownerId,
                 offset = offset
             )
-            val error = response.error?.errorMsg
-            if (error != null) {
-                throw Exception(error)
-            }
+            response.error?.let { throw VkApiException(it.errorCode, it.errorMsg) }
 
             if (response.content == null || response.content.items.isNullOrEmpty()) break
 
@@ -43,7 +40,6 @@ class GetPostsForGroupUseCase(
             if (responsePosts.last().publicationDate <= lastFetchDate) break
 
             offset += 100
-            delay(350)
         }
         return posts.toList()
     }

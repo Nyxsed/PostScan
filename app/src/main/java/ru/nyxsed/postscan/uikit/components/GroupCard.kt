@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -36,14 +37,24 @@ fun GroupCard(
     group: Group,
     deleteEnabled: Boolean,
     existingGroup: Boolean = false,
+    postCount: Int? = null,
+    errorMessage: String? = null,
     onGroupDeleteClicked: (Group) -> Unit,
     onGroupClicked: (Group) -> Unit,
 ) {
+    val background = when {
+        errorMessage != null -> MaterialTheme.colorScheme.errorContainer
+        existingGroup -> SoftGreen80
+        else -> MaterialTheme.colorScheme.secondary
+    }
+    val contentColor =
+        if (errorMessage != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondary
+
     Card {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color = if (existingGroup) SoftGreen80 else MaterialTheme.colorScheme.secondary)
+                .background(color = background)
                 .padding(8.dp)
                 .clickable {
                     onGroupClicked(group)
@@ -72,7 +83,7 @@ fun GroupCard(
                 ) {
                     Text(
                         text = group.name,
-                        color = MaterialTheme.colorScheme.onSecondary,
+                        color = contentColor,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -80,8 +91,24 @@ fun GroupCard(
                     if (deleteEnabled) {
                         Text(
                             text = group.lastFetchDate.toStringDate(),
-                            color = MaterialTheme.colorScheme.onSecondary,
+                            color = contentColor,
                             style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                    if (postCount != null) {
+                        Text(
+                            text = stringResource(R.string.group_post_count, postCount),
+                            color = contentColor,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                    if (errorMessage != null) {
+                        Text(
+                            text = stringResource(R.string.group_load_error, errorMessage),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -94,7 +121,7 @@ fun GroupCard(
                         Icon(
                             painter = painterResource(R.drawable.ic_close),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondary
+                            tint = contentColor
                         )
                     }
                 } else if (existingGroup) {

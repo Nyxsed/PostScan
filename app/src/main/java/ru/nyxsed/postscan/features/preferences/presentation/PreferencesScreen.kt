@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +40,7 @@ import ru.nyxsed.postscan.core.event.CollectUiEvent
 import ru.nyxsed.postscan.uikit.components.BackTopBar
 import ru.nyxsed.postscan.uikit.components.BasicButton
 import ru.nyxsed.postscan.uikit.components.CenteredLoadingIndicator
+import ru.nyxsed.postscan.uikit.components.DeleteModalDialog
 import ru.nyxsed.postscan.uikit.components.SettingRow
 import java.time.LocalDate
 
@@ -119,6 +123,29 @@ fun PreferencesScreenContent(
                     checked = state.useMihon,
                     onCheckChange = {
                         processIntent(PreferencesIntent.ToggleSetting(SettingKey.USE_MIHON, it))
+                    }
+                )
+                var showAutoDeleteWarning by rememberSaveable { mutableStateOf(false) }
+                SettingRow(
+                    label = stringResource(R.string.auto_delete_viewed_posts),
+                    checked = state.autoDeleteViewed,
+                    onCheckChange = { isChecked ->
+                        // включение только после предупреждения, выключение - сразу
+                        if (isChecked) {
+                            showAutoDeleteWarning = true
+                        } else {
+                            processIntent(PreferencesIntent.ToggleSetting(SettingKey.AUTO_DELETE_VIEWED, false))
+                        }
+                    }
+                )
+                DeleteModalDialog(
+                    title = stringResource(R.string.auto_delete_viewed_posts),
+                    description = stringResource(R.string.auto_delete_viewed_posts_warning),
+                    showDialog = showAutoDeleteWarning,
+                    onDismiss = { showAutoDeleteWarning = false },
+                    onConfirmClicked = {
+                        showAutoDeleteWarning = false
+                        processIntent(PreferencesIntent.ToggleSetting(SettingKey.AUTO_DELETE_VIEWED, true))
                     }
                 )
                 BasicButton(

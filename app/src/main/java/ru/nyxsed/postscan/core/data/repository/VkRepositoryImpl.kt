@@ -1,12 +1,16 @@
 package ru.nyxsed.postscan.core.data.repository
 
 import com.vk.id.VKID
+import ru.nyxsed.postscan.core.data.mapper.LikesExecuteMapper
 import ru.nyxsed.postscan.core.data.mapper.VkMapper
 import ru.nyxsed.postscan.core.data.models.response.groupsget.GroupsGetResponse
 import ru.nyxsed.postscan.core.data.models.response.newsfeedget.WallGetResponse
 import ru.nyxsed.postscan.core.data.network.ApiService
 import ru.nyxsed.postscan.core.domain.models.Comment
 import ru.nyxsed.postscan.core.domain.models.Group
+import ru.nyxsed.postscan.core.domain.models.LikeTarget
+import ru.nyxsed.postscan.core.domain.models.LikesBatch
+import ru.nyxsed.postscan.core.domain.models.VkApiException
 import ru.nyxsed.postscan.core.domain.models.VkAccount
 import ru.nyxsed.postscan.core.domain.repository.VkRepository
 
@@ -57,6 +61,33 @@ class VkRepositoryImpl(
         token: String,
     ): WallGetResponse {
         return apiService.wallGet(token, ownerId, offset)
+    }
+
+    override suspend fun isContentLiked(
+        ownerId: Long,
+        itemId: Long,
+        type: String,
+        token: String,
+    ): Boolean {
+        val response = apiService.isLiked(token, ownerId, itemId, type)
+        response.error?.let { throw VkApiException(it.errorCode, it.errorMsg) }
+        val content = checkNotNull(response.response) { "Empty likes.isLiked response" }
+        return content.liked == 1
+    }
+
+    override suspend fun wallGetPostsById(
+        posts: String,
+        token: String,
+    ): WallGetResponse {
+        return apiService.wallGetById(token, posts)
+    }
+
+    override suspend fun areContentsLiked(
+        targets: List<LikeTarget>,
+        token: String,
+    ): LikesBatch {
+        val response = apiService.execute(token, LikesExecuteMapper.buildCode(targets))
+        return LikesExecuteMapper.mapResponse(response, targets.size)
     }
 
     override suspend fun getComments(

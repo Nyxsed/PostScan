@@ -98,7 +98,7 @@ class GetPostsForGroupDateIntervalUseCaseTest {
         coEvery { vkRepository.getAccessToken() } returns "token"
         coEvery { vkRepository.wallGetPosts(any(), any(), any()) } returns WallGetResponse(
             content = null,
-            error = ErrorResponse(errorMsg = "API error", errorText = "error text")
+            error = ErrorResponse(errorCode = 1, errorMsg = "API error", errorText = "error text")
         )
 
         val exception = assertThrows(Exception::class.java) {

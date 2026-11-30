@@ -11,11 +11,12 @@ val changeGroupModule = module {
             group = group,
             getResourceUseCase = get(),
             isInternetAvailableUseCase = get(),
-            getPostsForGroupDateIntervalUseCase = get(),
-            addPostUseCase = get(),
             deleteGroupPostsUseCase = get(),
             updateGroupUseCase = get(),
-            notificationHelper = get(),
+            backgroundTasks = get(),
+            getSettingBooleanFlowUseCase = get(),
+            isTokenValidUseCase = get(),
+            getPostCountsUseCase = get(),
         )
     }
 }

@@ -64,6 +64,9 @@ class DbRepositoryImpl(
                 counts.associate { it.groupId to it.postCount }
             }
 
+    override suspend fun getPosts(groupId: Long): List<Post> =
+        dbDao.getPostsSnapshot(groupId).map { it.toDomainWithContent() }
+
     override suspend fun addPost(post: Post) {
         dbDao.insertPost(post.toEntityWithContent())
     }
@@ -74,6 +77,10 @@ class DbRepositoryImpl(
 
     override suspend fun deletePost(post: Post) {
         dbDao.deletePost(post.toEntityWithContent())
+    }
+
+    override suspend fun updatePostLike(ownerId: Long, postId: Long, isLiked: Boolean) {
+        dbDao.updatePostLike(ownerId, postId, isLiked)
     }
 
     override suspend fun deleteAllPostsForGroup(group: Group) {
@@ -94,6 +101,9 @@ class DbRepositoryImpl(
                 initialValue = listOf()
             )
 
+    override suspend fun getGroups(): List<Group> =
+        dbDao.getGroupsSnapshot().map { it.toDomain() }
+
     override suspend fun addGroup(group: Group) {
 
         dbDao.insertGroup(group.toEntity())
@@ -109,6 +119,14 @@ class DbRepositoryImpl(
 
     override suspend fun deleteAllPosts() {
         dbDao.deleteAllPosts()
+    }
+
+    override suspend fun deleteAllGroups() {
+        dbDao.deleteAllGroups()
+    }
+
+    override suspend fun updateAllGroupsLastFetchDate(lastFetchDate: Long) {
+        dbDao.updateAllGroupsLastFetchDate(lastFetchDate)
     }
 
     private fun PostEntity.toDomainWithContent(): Post {

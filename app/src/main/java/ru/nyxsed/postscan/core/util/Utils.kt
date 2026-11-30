@@ -24,6 +24,8 @@ object Constants {
     const val TRACE_SEARCH_URL = "https://trace.moe/?url="
 
     const val DATE_MASK = "##.##.####"
+    const val MIN_YEAR = 1970
+    const val MAX_YEAR = 2100
 
     /**
      * Возвращает элемент, удовлетворяющий условию, либо первый элемент списка
@@ -36,6 +38,16 @@ object Constants {
      */
     fun <T> List<T>.findOrLast(predicate: (T) -> Boolean): T =
         find(predicate) ?: last()
+
+    /**
+     * Проверяет, что строка формата "ddMMyyyy" - существующая дата
+     */
+    fun String.isValidDate(): Boolean {
+        if (length != 8 || !all { it in '0'..'9' }) return false
+        if (substring(4).toInt() !in MIN_YEAR..MAX_YEAR) return false
+        val format = SimpleDateFormat("ddMMyyyy").apply { isLenient = false }
+        return runCatching { format.parse(this) }.getOrNull() != null
+    }
 
     /**
      * Преобразует строку формата "ddMMyyyy" в long

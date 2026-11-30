@@ -7,6 +7,7 @@ import ru.nyxsed.postscan.features.posts.domain.usecase.DeletePostUseCase
 import ru.nyxsed.postscan.features.posts.domain.usecase.GetPagedPostsUseCase
 import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostCountsUseCase
 import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostsForGroupUseCase
+import ru.nyxsed.postscan.features.posts.domain.usecase.RefreshPostLikesUseCase
 import ru.nyxsed.postscan.features.posts.presentation.PostsViewModel
 
 val postsModule = module {
@@ -14,6 +15,7 @@ val postsModule = module {
     factory { GetPostCountsUseCase(get()) }
     factory { DeletePostUseCase(get()) }
     factory { GetPostsForGroupUseCase(get(), get(), get()) }
+    factory { RefreshPostLikesUseCase(get(), get(), get()) }
 
     viewModel {
         PostsViewModel(
@@ -28,10 +30,9 @@ val postsModule = module {
             getPostCountsUseCase = get(),
             getAllGroupsUseCase = get(),
             addPostUseCase = get(),
-            updateGroupUseCase = get(),
             deletePostUseCase = get(),
-            getPostsForGroupUseCase = get(),
-            notificationHelper = get(),
+            backgroundTasks = get(),
+            refreshPostLikesUseCase = get(),
         )
     }
 }

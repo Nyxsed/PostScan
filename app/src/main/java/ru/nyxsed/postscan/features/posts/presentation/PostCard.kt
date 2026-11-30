@@ -1,7 +1,6 @@
 package ru.nyxsed.postscan.features.posts.presentation
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -44,6 +43,7 @@ import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Post
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
+import ru.nyxsed.postscan.uikit.components.LikeButton
 import ru.nyxsed.postscan.uikit.components.MultipleImages
 import ru.nyxsed.postscan.uikit.ui.theme.VkBlue
 
@@ -148,18 +148,6 @@ fun PostCard(
                 modifier = Modifier
                     .fillMaxWidth()
             ) {
-                IconButton(
-                    onClick = {
-                        onToVkClicked(post)
-                    }
-                ) {
-                    Image(
-                        modifier = Modifier
-                            .size(24.dp),
-                        painter = painterResource(R.drawable.vk_logo),
-                        contentDescription = null
-                    )
-                }
                 if (settingUseMihon && post.contentText.isNotEmpty()) {
                     IconButton(
                         onClick = {
@@ -201,6 +189,13 @@ fun PostCard(
                         contentDescription = null
                     )
                 }
+                LikeButton(
+                    isLiked = post.isLiked,
+                    emptyTint = MaterialTheme.colorScheme.onSecondary,
+                    onClick = {
+                        onToVkClicked(post)
+                    }
+                )
             }
         }
     }
