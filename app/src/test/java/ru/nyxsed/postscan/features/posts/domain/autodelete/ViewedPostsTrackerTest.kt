@@ -1,20 +1,19 @@
 package ru.nyxsed.postscan.features.posts.domain.autodelete
 
 import org.junit.jupiter.api.Test
-import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Post
 import kotlin.test.assertEquals
 
 class ViewedPostsTrackerTest {
 
-    private fun post(number: Int, text: String = "", content: List<Content> = emptyList()) = Post(
+    private fun post(number: Int, text: String = "") = Post(
         postId = number.toLong(),
         ownerId = -1,
         ownerName = "group",
         ownerImageUrl = "",
         publicationDate = number.toLong(),
         contentText = text,
-        content = content,
+        content = emptyList(),
         isLiked = false,
         haveReposts = false,
     )
@@ -79,15 +78,21 @@ class ViewedPostsTrackerTest {
     }
 
     @Test
-    fun `posts with search text are kept but counted`() {
-        val album = Content(contentId = 1, ownerId = -1, type = "album", urlSmall = "", urlMedium = "", urlBig = "", title = "Title")
-        val posts = feed.toMutableList().apply {
-            this[0] = post(0, text = "Title")
-            this[1] = post(1, content = listOf(album))
-            this[2] = post(2, text = "  \n")
-        }
+    fun `posts of kept groups are neither deleted nor counted`() {
+        // посты 1 и 3 - из сохраняемой группы
+        val posts = feed.mapIndexed { index, post -> if (index == 1 || index == 3) post.copy(ownerId = -2) else post }
+        val tracker = ViewedPostsTracker(ascending = true, keptGroupIds = setOf(2L), keepBehind = 3)
 
-        assertEquals(listOf(2L), tracker().scroll(0, 6, posts))
+        // пролистаны 0..4, из них учитываются только три: 0, 2, 4
+        assertEquals(emptyList(), tracker.scroll(0, 5, posts))
+        assertEquals(listOf(0L), tracker.scroll(5, 6, posts))
+    }
+
+    @Test
+    fun `posts with text are deleted`() {
+        val posts = feed.toMutableList().apply { this[0] = post(0, text = "Title") }
+
+        assertEquals(listOf(0L), tracker().scroll(0, 4, posts))
     }
 
     @Test

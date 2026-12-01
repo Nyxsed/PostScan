@@ -10,4 +10,6 @@ data class Group(
     val screenName: String,
     val avatarUrl: String,
     var lastFetchDate: Long,
+    // посты группы не удаляются при прокрутке
+    val keepViewedPosts: Boolean = false,
 ) : Parcelable

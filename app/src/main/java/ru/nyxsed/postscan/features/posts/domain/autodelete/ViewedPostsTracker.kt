@@ -2,6 +2,7 @@ package ru.nyxsed.postscan.features.posts.domain.autodelete
 
 import ru.nyxsed.postscan.core.domain.models.Post
 import java.util.TreeSet
+import kotlin.math.absoluteValue
 
 /** Сколько пролистанных постов остаётся позади, прежде чем самый дальний удаляется */
 const val KEEP_VIEWED_POSTS = 7
@@ -22,16 +23,15 @@ data class ViewportSnapshot(
     val posts: List<VisiblePost>,
 )
 
-/** Пост с названием, по которому пользователь переходит в Mihon: в тексте или в названии альбома */
-val Post.hasSearchText: Boolean
-    get() = contentText.isNotBlank() || content.any { it.type == "album" && it.title.isNotBlank() }
-
 /**
  * Запоминает посты, которые пользователь сам пролистал вверх, и решает, какие из них пора удалить.
  * Посты, уже стоявшие выше экрана до начала слежения, не учитываются
+ *
+ * @param keptGroupIds группы, посты которых не удаляются и не считаются пролистанными
  */
 class ViewedPostsTracker(
     ascending: Boolean,
+    private val keptGroupIds: Set<Long> = emptySet(),
     private val keepBehind: Int = KEEP_VIEWED_POSTS,
 ) {
     // порядок совпадает с порядком ленты в базе
@@ -61,6 +61,8 @@ class ViewedPostsTracker(
 
         before.posts
             .filter { it.index < after.firstIndex }
+            // посты таких групп пропускаются, будто их нет в ленте
+            .filterNot { it.post.ownerId.absoluteValue in keptGroupIds }
             .forEach { passed.add(it.post) }
 
         // позади остаются только посты выше экрана: пользователь мог вернуться назад
@@ -70,8 +72,7 @@ class ViewedPostsTracker(
         val toDelete = mutableListOf<Post>()
         while (passed.size > keepBehind) {
             val post = passed.pollFirst() ?: break
-            // пост с текстом остаётся, но тоже считается пролистанным
-            if (!post.hasSearchText) toDelete.add(post)
+            toDelete.add(post)
         }
         return toDelete
     }

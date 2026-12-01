@@ -5,7 +5,7 @@ sealed class ChangeGroupIntent {
     object ToggleDownloadDialog : ChangeGroupIntent()
     data class ChangeGroupName(val value: String) : ChangeGroupIntent()
     data class ChangeLastFetchDate(val value: String) : ChangeGroupIntent()
-    object UpdateGroup : ChangeGroupIntent()
+    data class ChangeKeepViewedPosts(val value: Boolean) : ChangeGroupIntent()
     object OpenGroupUri : ChangeGroupIntent()
     object DeleteGroupPosts : ChangeGroupIntent()
     object ToggleLikedCleanupDialog : ChangeGroupIntent()

@@ -24,6 +24,11 @@ object LikesExecuteMapper {
                 null
             }
         }
-        return LikesBatch(liked, response.executeErrors.orEmpty().map { it.errorCode })
+        val errors = response.executeErrors.orEmpty()
+        return LikesBatch(
+            liked = liked,
+            errorCodes = errors.map { it.errorCode },
+            errorMessages = errors.associate { it.errorCode to it.errorMsg },
+        )
     }
 }

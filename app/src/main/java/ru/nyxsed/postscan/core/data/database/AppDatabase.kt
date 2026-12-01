@@ -6,7 +6,7 @@ import androidx.room.TypeConverters
 import ru.nyxsed.postscan.core.data.models.entity.GroupEntity
 import ru.nyxsed.postscan.core.data.models.entity.PostEntity
 
-@Database(entities = [PostEntity::class, GroupEntity::class], version = 2)
+@Database(entities = [PostEntity::class, GroupEntity::class], version = 3)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun DbDao(): DbDao

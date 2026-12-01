@@ -35,12 +35,12 @@ import org.koin.core.parameter.parametersOf
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.event.CollectUiEvent
-import ru.nyxsed.postscan.core.util.Constants.isValidDate
 import ru.nyxsed.postscan.uikit.components.BackgroundTaskCard
 import ru.nyxsed.postscan.uikit.components.BasicButton
 import ru.nyxsed.postscan.uikit.components.DatePickerTextField
 import ru.nyxsed.postscan.uikit.components.DeleteModalDialog
 import ru.nyxsed.postscan.uikit.components.DownloadModalDialog
+import ru.nyxsed.postscan.uikit.components.SettingRow
 
 /**
  * Экран редактирования группы
@@ -120,12 +120,10 @@ fun ChangeGroupScreenContent(
                     selectedDate = state.lastFetchDate,
                     onDateSelected = { newDate -> processIntent(ChangeGroupIntent.ChangeLastFetchDate(newDate)) }
                 )
-                BasicButton(
-                    label = stringResource(R.string.update_group),
-                    onClick = {
-                        processIntent(ChangeGroupIntent.UpdateGroup)
-                    },
-                    enabled = state.lastFetchDate.isValidDate() && state.groupName.isNotEmpty()
+                SettingRow(
+                    label = stringResource(R.string.keep_viewed_posts),
+                    checked = state.keepViewedPosts,
+                    onCheckChange = { processIntent(ChangeGroupIntent.ChangeKeepViewedPosts(it)) }
                 )
                 Spacer(
                     modifier = Modifier.height(10.dp)

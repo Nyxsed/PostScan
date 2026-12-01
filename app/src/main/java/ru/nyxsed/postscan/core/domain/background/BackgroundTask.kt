@@ -59,6 +59,7 @@ enum class TaskOutcome {
  *
  * @param failedGroups сколько групп загрузить не удалось
  * @param unchecked сколько вложений VK не дал проверить
+ * @param postponed сколько вложений не проверено из-за лимита VK
  */
 data class TaskResult(
     val type: TaskType,
@@ -68,4 +69,5 @@ data class TaskResult(
     val deleted: Int = 0,
     val unchecked: Int = 0,
     val message: String = "",
+    val postponed: Int = 0,
 )

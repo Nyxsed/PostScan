@@ -2,7 +2,6 @@
     <string name="app_name">PostScan</string>
     <string name="add_group">Add Group</string>
     <string name="delete_group">Delete Group</string>
-    <string name="update_group">Update Group</string>
     <string name="search_query">Search Query</string>
     <string name="search_for_group">Search for Group</string>
     <string name="group_name">Group Name</string>
@@ -48,6 +47,10 @@
     <string name="refresh_token_fail">Token refresh fail</string>
     <string name="groups_not_found">Groups not found. Please add groups before loading posts</string>
     <string name="show_tutorial">Show tutorial</string>
+    <string name="error_log">Error log</string>
+    <string name="error_log_empty">No errors yet</string>
+    <string name="copy">Copy</string>
+    <string name="clear">Clear</string>
     <string name="tutorial_download">Download</string>
     <string name="tutorial_download_desc">Download posts after you have groups chosen</string>
     <string name="tutorial_groups">Groups</string>
@@ -112,6 +115,9 @@
     <string name="liked_cleanup_failed">Like check failed: %1$s</string>
     <string name="liked_cleanup_deleted">Posts deleted: %1$d</string>
     <string name="liked_cleanup_unchecked">Attachments VK did not allow to check: %1$d</string>
+    <string name="task_vk_error">VK error %1$s</string>
+    <string name="liked_cleanup_postponed">Attachments not checked because of the limit: %1$d. Everything else is checked</string>
+    <string name="liked_cleanup_resume">A check started within 7 days will continue where this one stopped</string>
     <string name="stop">Stop</string>
     <string name="task_update_all">Updating groups</string>
     <string name="task_load_period">Downloading posts for a period</string>
@@ -128,6 +134,7 @@
     <string name="like_unknown">Like is unknown</string>
     <string name="like_open_in_vk">%1$s. Open in VK</string>
     <string name="auto_delete_viewed_posts">Delete viewed posts while scrolling</string>
-    <string name="auto_delete_viewed_posts_warning">A post is deleted automatically once you scroll 7 posts past it. It cannot be restored with Undo.\n\nPosts with a text or a titled album (used for Mihon search) are kept. Nothing is deleted while you scroll too fast.</string>
+    <string name="auto_delete_viewed_posts_warning">A post is deleted automatically once you scroll 7 posts past it. It cannot be restored with Undo.\n\nPosts of groups marked to be kept in their settings are not deleted. Nothing is deleted while you scroll too fast.</string>
+    <string name="keep_viewed_posts">Keep posts when deleting viewed ones</string>
     <string name="fast_scroll_warning">Too fast: posts are not deleted</string>
 </resources>

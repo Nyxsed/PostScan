@@ -16,6 +16,9 @@ import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingBooleanUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingStringUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupKeepViewedPostsUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupLastFetchDateUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupNameUseCase
 import ru.nyxsed.postscan.core.domain.usecase.UpdateGroupUseCase
 
 val coreModule = module {
@@ -32,7 +35,10 @@ val coreModule = module {
     factory { AddPostUseCase(get()) }
     factory { GetPostsForGroupDateIntervalUseCase(get(), get(), get()) }
     factory { UpdateGroupUseCase(get()) }
+    factory { SetGroupKeepViewedPostsUseCase(get()) }
+    factory { SetGroupNameUseCase(get()) }
+    factory { SetGroupLastFetchDateUseCase(get()) }
     factory { GetResourceUseCase(get()) }
     single { GroupLoadErrors(get()) }
-    factory { DeleteLikedPostsUseCase(get(), get(), get()) }
+    factory { DeleteLikedPostsUseCase(get(), get(), get(), get(), get()) }
 }

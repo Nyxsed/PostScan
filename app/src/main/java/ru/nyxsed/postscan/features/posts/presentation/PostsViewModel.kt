@@ -27,6 +27,7 @@ import ru.nyxsed.postscan.core.event.UiEvent.*
 import ru.nyxsed.postscan.features.comments.presentation.CommentsScreen
 import ru.nyxsed.postscan.features.imagepager.presentation.ImagePagerScreen
 import ru.nyxsed.postscan.features.login.presentation.LoginScreen
+import ru.nyxsed.postscan.features.posts.domain.autodelete.ViewedPostsSession
 import ru.nyxsed.postscan.features.posts.domain.usecase.*
 
 class PostsViewModel(
@@ -101,6 +102,9 @@ class PostsViewModel(
             false
         }
 
+    /** Пролистанные посты для их удаления при прокрутке */
+    val viewedPosts = ViewedPostsSession()
+
     private var refreshJob: Job? = null
 
     init {
@@ -136,6 +140,8 @@ class PostsViewModel(
             _state.update { it.copy(settingUseMihon = setting) }
         }
         observeBooleanSetting(SettingKey.AUTO_DELETE_VIEWED) { setting ->
+            // после повторного включения счёт начинается заново
+            if (!setting) viewedPosts.clear()
             _state.update { it.copy(settingAutoDeleteViewed = setting) }
         }
         observeBooleanSetting(SettingKey.SHOWED_TUTORIAL_POSTS) { setting ->
@@ -171,6 +177,8 @@ class PostsViewModel(
                 }
 
                 is PostsIntent.Navigate -> {
+                    // в группах и настройках посты могут удалить, и счёт стал бы неверным
+                    viewedPosts.clear()
                     _uiEventFlow.emit(NavigateTo(intent.destination))
                 }
 
@@ -186,6 +194,8 @@ class PostsViewModel(
                 // без snackbar: при прокрутке он появлялся бы на каждом посте
                 is PostsIntent.DeleteViewedPost -> deletePostUseCase(intent.post)
                 PostsIntent.WarnFastScroll -> warnFastScroll()
+                is PostsIntent.SetAutoDeleteViewed ->
+                    setSettingBooleanUseCase(SettingKey.AUTO_DELETE_VIEWED, intent.enabled)
             }
         }
     }

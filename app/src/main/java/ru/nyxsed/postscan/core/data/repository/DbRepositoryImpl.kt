@@ -117,6 +117,18 @@ class DbRepositoryImpl(
         dbDao.updateGroup(group.toEntity())
     }
 
+    override suspend fun setGroupName(groupId: Long, name: String) {
+        dbDao.updateGroupName(groupId, name)
+    }
+
+    override suspend fun setGroupLastFetchDate(groupId: Long, lastFetchDate: Long) {
+        dbDao.updateGroupLastFetchDate(groupId, lastFetchDate)
+    }
+
+    override suspend fun setGroupKeepViewedPosts(groupId: Long, keep: Boolean) {
+        dbDao.updateGroupKeepViewedPosts(groupId, keep)
+    }
+
     override suspend fun deleteAllPosts() {
         dbDao.deleteAllPosts()
     }
