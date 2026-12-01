@@ -3,7 +3,7 @@ name: Build Debug APK
 on:
   pull_request:
     branches:
-      - dev
+      - main
 
 permissions:
   pull-requests: write
