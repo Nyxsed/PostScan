@@ -1,6 +1,6 @@
 package ru.nyxsed.postscan.uikit.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +31,7 @@ import coil3.request.crossfade
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.Group
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
+import ru.nyxsed.postscan.uikit.ui.theme.ExistingGroupDark
 import ru.nyxsed.postscan.uikit.ui.theme.Green80
 import ru.nyxsed.postscan.uikit.ui.theme.SoftGreen80
 
@@ -42,23 +45,30 @@ fun GroupCard(
     onGroupDeleteClicked: (Group) -> Unit,
     onGroupClicked: (Group) -> Unit,
 ) {
+    val dark = isSystemInDarkTheme()
     val background = when {
         errorMessage != null -> MaterialTheme.colorScheme.errorContainer
-        existingGroup -> SoftGreen80
-        else -> MaterialTheme.colorScheme.secondary
+        existingGroup -> if (dark) ExistingGroupDark else SoftGreen80
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
-    val contentColor =
-        if (errorMessage != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondary
+    val contentColor = when {
+        errorMessage != null -> MaterialTheme.colorScheme.onErrorContainer
+        existingGroup && dark -> MaterialTheme.colorScheme.onSurface
+        existingGroup -> Color(0xFF0B2A12)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
-    Card {
+    Card(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color = background)
-                .padding(8.dp)
                 .clickable {
                     onGroupClicked(group)
                 }
+                .padding(12.dp)
         ) {
             Row(
                 modifier = Modifier

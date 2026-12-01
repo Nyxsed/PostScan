@@ -58,13 +58,13 @@ fun PostsScreenBar(
 
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            scrolledContainerColor = MaterialTheme.colorScheme.primary,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
         title = {
             Text(
                 text = "Post Scan",
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 // на узком экране пять кнопок оставляют названию мало места
                 fontSize = 20.sp,
                 maxLines = 1,
@@ -86,7 +86,7 @@ fun PostsScreenBar(
                 },
                 colors = IconButtonDefaults.filledIconToggleButtonColors(
                     containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     checkedContainerColor = AutoDeleteRed,
                     checkedContentColor = Color.White,
                 ),
@@ -131,7 +131,7 @@ fun PostsScreenBar(
                     Icon(
                         modifier = Modifier.size(24.dp),
                         painter = painterResource(R.drawable.ic_reload),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         contentDescription = null,
                     )
                 }
@@ -164,7 +164,7 @@ fun PostsScreenBar(
                     Icon(
                         modifier = Modifier.size(24.dp),
                         painter = painterResource(R.drawable.ic_groups),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         contentDescription = null,
                     )
                 }
@@ -198,7 +198,7 @@ fun PostsScreenBar(
                     Icon(
                         modifier = Modifier.size(24.dp),
                         painter = painterResource(R.drawable.ic_sort),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         contentDescription = null,
                     )
                 }
@@ -231,7 +231,7 @@ fun PostsScreenBar(
                     Icon(
                         modifier = Modifier.size(24.dp),
                         painter = painterResource(R.drawable.ic_settings),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         contentDescription = null,
                     )
                 }

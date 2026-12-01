@@ -25,13 +25,13 @@ fun GroupsScreenBar(
 ) {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            scrolledContainerColor = MaterialTheme.colorScheme.primary,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
         title = {
             Text(
                 text = "Groups",
-                color = MaterialTheme.colorScheme.onPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         scrollBehavior = scrollBehavior,
@@ -42,7 +42,7 @@ fun GroupsScreenBar(
                 Icon(
                     modifier = Modifier.size(24.dp),
                     imageVector = Icons.Filled.Settings,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     contentDescription = stringResource(R.string.bulk_actions),
                 )
             }

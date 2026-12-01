@@ -89,6 +89,9 @@ fun GroupScreenContent(
                     onClick = {
                         processIntent(GroupsIntent.ToggleAddDialog)
                     },
+                    shape = MaterialTheme.shapes.large,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.introShowCaseTarget(
                         index = 0,
                         style = ShowcaseStyle.Default.copy(

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,12 +44,14 @@ fun CommentCard(
     onTextLongClick: (String) -> Unit,
     onImageClicked: (List<Content>, Int) -> Unit,
 ) {
-    Card {
+    Card(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.secondary)
-                .padding(4.dp)
+                .padding(8.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -73,14 +76,14 @@ fun CommentCard(
                 ) {
                     Text(
                         text = comment.ownerName,
-                        color = MaterialTheme.colorScheme.onSecondary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = comment.publicationDate.toStringDate(),
-                        color = MaterialTheme.colorScheme.onSecondary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -93,7 +96,7 @@ fun CommentCard(
                         Icon(
                             painter = painterResource(R.drawable.ic_mihon),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -113,7 +116,7 @@ fun CommentCard(
                         }
                     ),
                 text = comment.contentText,
-                color = MaterialTheme.colorScheme.onSecondary
+                color = MaterialTheme.colorScheme.onSurface
             )
             replays.forEach { reply ->
                 Row(
@@ -160,7 +163,7 @@ fun CommentCard(
                                     }
                                 ),
                             text = reply.contentText,
-                            color = MaterialTheme.colorScheme.onSecondary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }

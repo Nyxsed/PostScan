@@ -16,3 +16,4 @@ val AutoDeleteRed = Color(0xFFFF1010)
 
 val SoftGreen80 = Color(0xFFB8E6C1)
 val Green80 = Color(0xFF47B75D)
+val ExistingGroupDark = Color(0xFF1F4D2B)
