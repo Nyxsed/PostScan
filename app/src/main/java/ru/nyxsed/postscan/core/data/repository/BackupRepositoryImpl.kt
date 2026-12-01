@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import ru.nyxsed.postscan.core.data.database.AppDatabase
 import ru.nyxsed.postscan.core.data.database.DbDao
 import ru.nyxsed.postscan.core.data.database.MIGRATION_1_2
+import ru.nyxsed.postscan.core.data.database.MIGRATION_2_3
 import ru.nyxsed.postscan.core.domain.models.BackupResult
 import ru.nyxsed.postscan.core.domain.repository.BackupRepository
 import java.io.File
@@ -122,7 +123,7 @@ class BackupRepositoryImpl(
     private fun openTemporaryDatabase(name: String): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, name)
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     // проверки до открытия через Room: пустую или чужую базу он бы принял за новую

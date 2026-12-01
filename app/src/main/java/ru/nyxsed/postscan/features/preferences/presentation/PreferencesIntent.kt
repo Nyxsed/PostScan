@@ -12,4 +12,7 @@ sealed class PreferencesIntent {
     object RefreshAccount : PreferencesIntent()
     object NavigateBack : PreferencesIntent()
     object ResetTutorial : PreferencesIntent()
+    object ShowErrorLog : PreferencesIntent()
+    object HideErrorLog : PreferencesIntent()
+    object ClearErrorLog : PreferencesIntent()
 }

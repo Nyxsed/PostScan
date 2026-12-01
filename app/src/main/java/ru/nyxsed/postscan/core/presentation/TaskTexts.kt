@@ -46,6 +46,11 @@ fun Context.taskDetails(result: TaskResult): String = buildList {
     } else if (result.outcome == TaskOutcome.COMPLETED) {
         add(getString(R.string.task_groups_processed, result.groupCount))
     }
+    if (result.outcome == TaskOutcome.LIMIT) {
+        if (result.postponed > 0) add(getString(R.string.liked_cleanup_postponed, result.postponed))
+        add(getString(R.string.task_vk_error, result.message))
+        if (result.type == TaskType.CLEAN_LIKED) add(getString(R.string.liked_cleanup_resume))
+    }
     if (result.failedGroups > 0) {
         add("${getString(R.string.groups_load_failed_task)}: ${result.failedGroups}. ${result.message}".trim())
     }

@@ -11,7 +11,9 @@ import ru.nyxsed.postscan.core.domain.usecase.GetPostsForGroupDateIntervalUseCas
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.UpdateGroupUseCase
+import ru.nyxsed.postscan.core.domain.util.ErrorLog
 import ru.nyxsed.postscan.core.domain.util.GroupLoadErrors
+import ru.nyxsed.postscan.core.domain.util.LikeCheckMarks
 import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostsForGroupUseCase
 import java.io.IOException
 
@@ -36,6 +38,8 @@ class BackgroundTaskRunner(
     private val isTokenValidUseCase: IsTokenValidUseCase,
     private val isInternetAvailableUseCase: IsInternetAvailableUseCase,
     private val groupLoadErrors: GroupLoadErrors,
+    private val likeCheckMarks: LikeCheckMarks,
+    private val errorLog: ErrorLog,
     private val currentTime: () -> Long = System::currentTimeMillis,
 ) {
     companion object {
@@ -77,6 +81,7 @@ class BackgroundTaskRunner(
                 failedGroups = current.failedGroups,
                 deleted = current.deleted,
                 unchecked = current.unchecked,
+                postponed = current.postponed,
                 message = message.ifEmpty { lastError },
             )
         )
@@ -100,6 +105,19 @@ class BackgroundTaskRunner(
             )
             onProgress(progress)
 
+            var checked = ""
+
+            fun log(error: Exception) {
+                val description = if (error is VkApiException) {
+                    "VK ${error.code} ${error.method.orEmpty()}: ${error.message}"
+                } else {
+                    "${error.javaClass.simpleName}: ${error.message}"
+                }
+                errorLog.add(
+                    "${task.type} | group ${groupIndex + 1}/${targets.size} \"${target.name}\"$checked | $description"
+                )
+            }
+
             try {
                 if (!isTokenValidUseCase()) {
                     // без сети токен не обновить, и это не значит, что нужно входить заново
@@ -108,13 +126,17 @@ class BackgroundTaskRunner(
                 }
 
                 var unchecked = 0
+                var postponed = 0
+                var likesLimit: VkApiException? = null
                 if (task.type == TaskType.CLEAN_LIKED) {
                     // удалённые считаются сразу, чтобы не потеряться при остановке посреди группы
                     val deletedBefore = current.deleted
                     var lastPercent = progress.percent
                     var lastDeleted = 0
-                    deleteLikedPostsUseCase(target.groupId) { value ->
+                    likesLimit = deleteLikedPostsUseCase(target.groupId) { value ->
                         unchecked = value.unchecked
+                        postponed = value.postponed
+                        checked = " | checked ${value.done}/${value.total}"
                         val part = if (value.total == 0) 0 else value.done * 100 / value.total
                         val percent = (groupIndex * 100 + part) / targets.size
                         // частые обновления уведомления система отбрасывает
@@ -133,31 +155,50 @@ class BackgroundTaskRunner(
                 }
 
                 if (task.type != TaskType.CLEAN_LIKED) groupLoadErrors.clear(target.groupId)
+                var limitMessage = current.limitMessage
+                likesLimit?.let {
+                    // в журнале нужна только группа, на которой лимит закончился
+                    if (limitMessage.isEmpty()) {
+                        log(it)
+                        limitMessage = it.describe()
+                    }
+                }
                 save(
                     current.copy(
                         doneGroupIds = current.doneGroupIds + target.groupId,
                         unchecked = current.unchecked + unchecked,
+                        postponed = current.postponed + postponed,
+                        limitMessage = limitMessage,
                         networkFailures = 0,
                     )
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: VkApiException) {
+                log(e)
                 if (e.code == AUTH_ERROR) return finished(TaskOutcome.AUTH, e.message.orEmpty())
-                if (e.isLimit()) return finished(TaskOutcome.LIMIT, e.message.orEmpty())
+                if (e.isLimit()) return finished(TaskOutcome.LIMIT, e.describe())
                 fail(target.groupId, e)
             } catch (e: IOException) {
                 if (current.networkFailures < MAX_NETWORK_RETRIES) {
                     save(current.copy(networkFailures = current.networkFailures + 1))
                     return RunOutcome.Retry
                 }
+                log(e)
                 fail(target.groupId, e)
             } catch (e: Exception) {
+                log(e)
                 fail(target.groupId, e)
             }
         }
+        // отметки остаются, чтобы следующий запуск проверил только отложенное
+        if (current.limitMessage.isNotEmpty()) return finished(TaskOutcome.LIMIT, current.limitMessage)
+        // проверка дошла до конца, и следующая должна снова проверить всё
+        if (task.type == TaskType.CLEAN_LIKED) targets.forEach { likeCheckMarks.clear(it.groupId) }
         return finished(TaskOutcome.COMPLETED)
     }
+
+    private fun VkApiException.describe(): String = "$code: ${message.orEmpty()}"
 
     private fun VkApiException.isLimit(): Boolean =
         code in DeleteLikedPostsUseCase.LIMIT_ERRORS || code == DeleteLikedPostsUseCase.TOO_MANY_REQUESTS

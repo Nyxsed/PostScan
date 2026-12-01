@@ -20,6 +20,7 @@ import ru.nyxsed.postscan.core.domain.background.TaskOutcome
 import ru.nyxsed.postscan.core.domain.background.TaskProgress
 import ru.nyxsed.postscan.core.domain.background.TaskResult
 import ru.nyxsed.postscan.core.domain.background.TaskType
+import ru.nyxsed.postscan.core.domain.util.ErrorLog
 
 /**
  * Выполняет фоновую задачу с уведомлением о ходе работы.
@@ -31,6 +32,7 @@ class TaskWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     private val runner: BackgroundTaskRunner by inject()
     private val store: TaskStore by inject()
     private val notifications: TaskNotifications by inject()
+    private val errorLog: ErrorLog by inject()
 
     private var notifiedGroup = 0
     private var notifiedAt = 0L
@@ -60,6 +62,7 @@ class TaskWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Фоновая задача остановлена", e)
+            errorLog.add("${task.type} | ${e.javaClass.simpleName}: ${e.message}")
             finish(
                 TaskResult(task.type, TaskOutcome.FAILED, message = e.message ?: e.javaClass.simpleName),
                 workId,

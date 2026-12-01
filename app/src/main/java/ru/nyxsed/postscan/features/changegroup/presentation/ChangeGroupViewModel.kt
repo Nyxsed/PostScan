@@ -21,9 +21,12 @@ import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
-import ru.nyxsed.postscan.core.domain.usecase.UpdateGroupUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupKeepViewedPostsUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupLastFetchDateUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupNameUseCase
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.core.util.Constants.VK_URL
+import ru.nyxsed.postscan.core.util.Constants.isValidDate
 import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
 import ru.nyxsed.postscan.features.login.presentation.LoginScreen
@@ -34,7 +37,9 @@ class ChangeGroupViewModel(
     private val getResourceUseCase: GetResourceUseCase,
     private val isInternetAvailableUseCase: IsInternetAvailableUseCase,
     private val deleteGroupPostsUseCase: DeleteGroupPostsUseCase,
-    private val updateGroupUseCase: UpdateGroupUseCase,
+    private val setGroupNameUseCase: SetGroupNameUseCase,
+    private val setGroupLastFetchDateUseCase: SetGroupLastFetchDateUseCase,
+    private val setGroupKeepViewedPostsUseCase: SetGroupKeepViewedPostsUseCase,
     private val backgroundTasks: BackgroundTasks,
     private val getSettingBooleanFlowUseCase: GetSettingBooleanFlowUseCase,
     private val isTokenValidUseCase: IsTokenValidUseCase,
@@ -73,6 +78,7 @@ class ChangeGroupViewModel(
                     screenName = group.screenName,
                     avatarUrl = group.avatarUrl,
                     lastFetchDate = group.lastFetchDate.toStringDate().replace(".", ""),
+                    keepViewedPosts = group.keepViewedPosts,
                 )
             }
         }
@@ -83,9 +89,9 @@ class ChangeGroupViewModel(
             when (changeGroupIntent) {
                 ChangeGroupIntent.ToggleDeleteDialog -> _state.update { it.copy(showDeleteDialog = !it.showDeleteDialog) }
                 ChangeGroupIntent.ToggleDownloadDialog -> _state.update { it.copy(showDownloadDialog = !it.showDownloadDialog) }
-                is ChangeGroupIntent.ChangeGroupName -> _state.update { it.copy(groupName = changeGroupIntent.value) }
-                is ChangeGroupIntent.ChangeLastFetchDate -> _state.update { it.copy(lastFetchDate = changeGroupIntent.value) }
-                ChangeGroupIntent.UpdateGroup -> updateGroup()
+                is ChangeGroupIntent.ChangeGroupName -> changeGroupName(changeGroupIntent.value)
+                is ChangeGroupIntent.ChangeLastFetchDate -> changeLastFetchDate(changeGroupIntent.value)
+                is ChangeGroupIntent.ChangeKeepViewedPosts -> changeKeepViewedPosts(changeGroupIntent.value)
                 ChangeGroupIntent.OpenGroupUri -> openGroupUri()
                 is ChangeGroupIntent.LoadPosts -> loadPosts(changeGroupIntent.startDate, changeGroupIntent.endDate)
                 ChangeGroupIntent.DeleteGroupPosts -> deleteGroupPosts()
@@ -97,18 +103,22 @@ class ChangeGroupViewModel(
         }
     }
 
-    private suspend fun updateGroup() {
-        _state.value.let {
-            val groupUpdated = Group(
-                groupId = it.groupId,
-                name = it.groupName,
-                screenName = it.screenName,
-                avatarUrl = it.avatarUrl,
-                lastFetchDate = it.lastFetchDate.toDateLong()
-            )
-            updateGroupUseCase(groupUpdated)
-            _uiEventFlow.emit(UiEvent.NavigateBack())
-        }
+    private suspend fun changeGroupName(name: String) {
+        _state.update { it.copy(groupName = name) }
+        // пустое название не сохраняется: поле очищают, чтобы набрать новое
+        if (name.isNotBlank()) setGroupNameUseCase(group.groupId, name)
+    }
+
+    private suspend fun changeLastFetchDate(date: String) {
+        _state.update { it.copy(lastFetchDate = date) }
+        // пока дата набрана не полностью, она не сохраняется
+        if (date.isValidDate()) setGroupLastFetchDateUseCase(group.groupId, date.toDateLong())
+    }
+
+    // сохраняется сразу: потерянная галочка приводит к удалению постов
+    private suspend fun changeKeepViewedPosts(keep: Boolean) {
+        _state.update { it.copy(keepViewedPosts = keep) }
+        setGroupKeepViewedPostsUseCase(group.groupId, keep)
     }
 
     private fun openGroupUri() {

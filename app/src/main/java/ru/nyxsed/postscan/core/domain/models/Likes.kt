@@ -12,8 +12,10 @@ data class LikeTarget(
  *
  * @param liked по порядку объектов; null - проверить этот объект не удалось
  * @param errorCodes коды ошибок вызовов внутри пачки
+ * @param errorMessages тексты этих ошибок по кодам
  */
 data class LikesBatch(
     val liked: List<Boolean?>,
     val errorCodes: List<Int>,
+    val errorMessages: Map<Int, String> = emptyMap(),
 )

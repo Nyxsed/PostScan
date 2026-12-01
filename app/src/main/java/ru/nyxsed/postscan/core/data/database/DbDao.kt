@@ -67,6 +67,15 @@ interface DbDao {
     @Query("DELETE FROM groups")
     suspend fun deleteAllGroups()
 
+    @Query("UPDATE groups SET keepViewedPosts = :keep WHERE groupId = :groupId")
+    suspend fun updateGroupKeepViewedPosts(groupId: Long, keep: Boolean)
+
+    @Query("UPDATE groups SET name = :name WHERE groupId = :groupId")
+    suspend fun updateGroupName(groupId: Long, name: String)
+
+    @Query("UPDATE groups SET lastFetchDate = :lastFetchDate WHERE groupId = :groupId")
+    suspend fun updateGroupLastFetchDate(groupId: Long, lastFetchDate: Long)
+
     @Query("UPDATE groups SET lastFetchDate = :lastFetchDate")
     suspend fun updateAllGroupsLastFetchDate(lastFetchDate: Long)
 

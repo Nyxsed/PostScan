@@ -30,6 +30,8 @@ class TaskStore(context: Context) : GroupLoadErrorStorage {
         deleted = checkpoints.getInt("$workId/deleted", 0),
         unchecked = checkpoints.getInt("$workId/unchecked", 0),
         networkFailures = checkpoints.getInt("$workId/network", 0),
+        postponed = checkpoints.getInt("$workId/postponed", 0),
+        limitMessage = checkpoints.getString("$workId/limit", null).orEmpty(),
     )
 
     fun writeCheckpoint(workId: String, checkpoint: TaskCheckpoint) = checkpoints.edit {
@@ -38,6 +40,8 @@ class TaskStore(context: Context) : GroupLoadErrorStorage {
         putInt("$workId/deleted", checkpoint.deleted)
         putInt("$workId/unchecked", checkpoint.unchecked)
         putInt("$workId/network", checkpoint.networkFailures)
+        putInt("$workId/postponed", checkpoint.postponed)
+        putString("$workId/limit", checkpoint.limitMessage)
     }
 
     fun removeCheckpoint(workId: String) = checkpoints.edit {
@@ -55,6 +59,7 @@ class TaskStore(context: Context) : GroupLoadErrorStorage {
             putInt("deleted", result.deleted)
             putInt("unchecked", result.unchecked)
             putString("message", result.message)
+            putInt("postponed", result.postponed)
         }
         _result.value = result
     }
@@ -75,6 +80,7 @@ class TaskStore(context: Context) : GroupLoadErrorStorage {
             deleted = results.getInt("deleted", 0),
             unchecked = results.getInt("unchecked", 0),
             message = results.getString("message", null).orEmpty(),
+            postponed = results.getInt("postponed", 0),
         )
     }
 

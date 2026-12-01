@@ -22,6 +22,7 @@ import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetVkAccountUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingBooleanUseCase
+import ru.nyxsed.postscan.core.domain.util.ErrorLog
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.features.login.presentation.LoginScreen
 import ru.nyxsed.postscan.features.preferences.domain.usecase.ExportDbUseCase
@@ -34,6 +35,7 @@ class PreferencesViewModel(
     private val importDbUseCase: ImportDbUseCase,
     private val getResourceUseCase: GetResourceUseCase,
     private val getVkAccountUseCase: GetVkAccountUseCase,
+    private val errorLog: ErrorLog,
 ) : ViewModel() {
 
     private val _uiEventFlow = MutableSharedFlow<UiEvent>(replay = 0, extraBufferCapacity = 1)
@@ -52,6 +54,12 @@ class PreferencesViewModel(
                 PreferencesIntent.RefreshAccount -> refreshAccount()
                 PreferencesIntent.NavigateBack -> _uiEventFlow.emit(UiEvent.NavigateBack())
                 PreferencesIntent.ResetTutorial -> resetTutorials()
+                PreferencesIntent.ShowErrorLog -> _state.update { it.copy(errorLog = errorLog.read()) }
+                PreferencesIntent.HideErrorLog -> _state.update { it.copy(errorLog = null) }
+                PreferencesIntent.ClearErrorLog -> {
+                    errorLog.clear()
+                    _state.update { it.copy(errorLog = emptyList()) }
+                }
                 is PreferencesIntent.ToggleSetting -> setSettingBooleanUseCase(intent.key, intent.value)
             }
         }
@@ -64,9 +72,6 @@ class PreferencesViewModel(
     private fun observeBooleanSettings() {
         observeBooleanSetting(SettingKey.USE_MIHON) { setting ->
             _state.update { it.copy(useMihon = setting) }
-        }
-        observeBooleanSetting(SettingKey.AUTO_DELETE_VIEWED) { setting ->
-            _state.update { it.copy(autoDeleteViewed = setting) }
         }
         observeBooleanSetting(SettingKey.NOT_LOAD_LIKED_POSTS) { setting ->
             _state.update { it.copy(notLoadLikedPosts = setting) }

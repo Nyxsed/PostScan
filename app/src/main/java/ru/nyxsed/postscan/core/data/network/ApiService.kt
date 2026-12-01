@@ -8,6 +8,7 @@ import retrofit2.http.Query
 import ru.nyxsed.postscan.core.data.models.response.groupsget.GroupsGetResponse
 import ru.nyxsed.postscan.core.data.models.response.likes.ExecuteResponse
 import ru.nyxsed.postscan.core.data.models.response.likes.IsLikedResponse
+import ru.nyxsed.postscan.core.data.models.response.likes.PhotosGetByIdResponse
 import ru.nyxsed.postscan.core.data.models.response.newsfeedget.WallGetResponse
 import ru.nyxsed.postscan.core.data.models.response.wallgetcomments.WallGetCommentsResponse
 import ru.nyxsed.postscan.core.util.Constants.VK_API_VERSION
@@ -34,6 +35,14 @@ interface ApiService {
         @Query("item_id") itemId: Long,
         @Query("type") type: String,
     ): IsLikedResponse
+
+    // идентификаторы вида ownerId_photoId через запятую, POST - чтобы пачка не упиралась в длину адреса
+    @FormUrlEncoded
+    @POST("photos.getById?v=$VK_API_VERSION&extended=1")
+    suspend fun photosGetById(
+        @Field("access_token") token: String,
+        @Field("photos") photos: String,
+    ): PhotosGetByIdResponse
 
     // POST, потому что код пачки не помещается в адрес запроса
     @FormUrlEncoded

@@ -48,7 +48,7 @@ import ru.nyxsed.postscan.core.util.Constants.VK_WALL_URL
 import ru.nyxsed.postscan.core.util.Constants.findOrFirst
 import ru.nyxsed.postscan.features.groups.presentation.GroupsScreen
 import ru.nyxsed.postscan.features.posts.domain.autodelete.ScrollSpeedGuard
-import ru.nyxsed.postscan.features.posts.domain.autodelete.ViewedPostsTracker
+import ru.nyxsed.postscan.features.posts.domain.autodelete.ViewedPostsSession
 import ru.nyxsed.postscan.features.posts.domain.autodelete.ViewportSnapshot
 import ru.nyxsed.postscan.features.posts.domain.autodelete.VisiblePost
 import ru.nyxsed.postscan.features.preferences.presentation.PreferencesScreen
@@ -99,6 +99,7 @@ val PostsScreen by navDestination<Unit> {
         pagerState = pagerState,
         listStates = listStates,
         postsFor = postsViewModel::postsFor,
+        viewedPosts = postsViewModel.viewedPosts,
         refreshLikes = postsViewModel::refreshLikes,
         processIntent = {
             postsViewModel.processIntent(it)
@@ -115,12 +116,19 @@ fun PostsScreenContent(
     pagerState: PagerState,
     listStates: MutableMap<Long, LazyListState>,
     postsFor: (Long, SortOption) -> Flow<PagingData<Post>>,
+    viewedPosts: ViewedPostsSession,
     refreshLikes: suspend (List<Post>) -> Boolean,
     processIntent: (PostsIntent) -> Unit,
     snackbarHostState: SnackbarHostState,
 ) {
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+
+    // на другой вкладке посты для удаления набираются заново
+    val shownGroupId = tabs.getOrNull(pagerState.settledPage)
+    LaunchedEffect(shownGroupId) {
+        shownGroupId?.let(viewedPosts::onTabShown)
+    }
 
     // у новой вкладки верхняя панель должна быть видна
     LaunchedEffect(pagerState.settledPage) {
@@ -145,6 +153,10 @@ fun PostsScreenContent(
                     showShowcase = !state.showedTutorial,
                     onShowcaseShowed = {
                         processIntent(PostsIntent.ShowedTutorial)
+                    },
+                    autoDeleteViewed = state.settingAutoDeleteViewed,
+                    onAutoDeleteViewedChanged = {
+                        processIntent(PostsIntent.SetAutoDeleteViewed(it))
                     },
                     onSortClicked = {
                         if (state.sortOption == SortOption.ASCENDING) {
@@ -218,6 +230,7 @@ fun PostsScreenContent(
                                 sortOption = sortOption,
                                 state = state,
                                 postsFor = postsFor,
+                                viewedPosts = viewedPosts,
                                 refreshLikes = refreshLikes,
                                 listStates = listStates,
                                 processIntent = processIntent,
@@ -236,6 +249,7 @@ private fun PostsList(
     sortOption: SortOption,
     state: PostsState,
     postsFor: (Long, SortOption) -> Flow<PagingData<Post>>,
+    viewedPosts: ViewedPostsSession,
     refreshLikes: suspend (List<Post>) -> Boolean,
     listStates: MutableMap<Long, LazyListState>,
     processIntent: (PostsIntent) -> Unit,
@@ -251,8 +265,15 @@ private fun PostsList(
     PrefetchImages(listState = listState, posts = posts)
     CheckVisibleLikes(listState = listState, posts = posts, refreshLikes = refreshLikes)
 
+    val keptGroupIds = remember(state.groups) {
+        state.groups.filter { it.keepViewedPosts }.map { it.groupId }.toSet()
+    }
     val autoDeleteConnection = rememberAutoDeleteConnection(
-        enabled = state.settingAutoDeleteViewed,
+        // пока группы не загружены, неизвестно, посты каких из них нужно сохранить
+        enabled = state.settingAutoDeleteViewed && state.groups.isNotEmpty(),
+        viewedPosts = viewedPosts,
+        groupId = groupId,
+        keptGroupIds = keptGroupIds,
         sortOption = sortOption,
         listState = listState,
         posts = posts,
@@ -326,6 +347,9 @@ private fun PostsList(
 @Composable
 private fun rememberAutoDeleteConnection(
     enabled: Boolean,
+    viewedPosts: ViewedPostsSession,
+    groupId: Long,
+    keptGroupIds: Set<Long>,
     sortOption: SortOption,
     listState: LazyListState,
     posts: LazyPagingItems<Post>,
@@ -334,9 +358,8 @@ private fun rememberAutoDeleteConnection(
 ): NestedScrollConnection? {
     val currentOnPostViewed by rememberUpdatedState(onPostViewed)
     val currentOnTooFast by rememberUpdatedState(onTooFast)
-    return remember(enabled, sortOption, listState, posts) {
+    return remember(enabled, viewedPosts, groupId, keptGroupIds, sortOption, listState, posts) {
         if (!enabled) return@remember null
-        val tracker = ViewedPostsTracker(ascending = sortOption == SortOption.ASCENDING)
         val speedGuard = ScrollSpeedGuard()
 
         object : NestedScrollConnection {
@@ -352,6 +375,9 @@ private fun rememberAutoDeleteConnection(
                 before = null
                 // список мог не сдвинуться: край списка или горизонтальный свайп по вкладкам
                 if (consumed.y == 0f) return Offset.Zero
+
+                // берётся при прокрутке: соседние вкладки тоже создают соединение, но не должны сбрасывать счёт
+                val tracker = viewedPosts.tracker(groupId, sortOption == SortOption.ASCENDING, keptGroupIds)
 
                 // отрицательный сдвиг - прокрутка вперёд, только она может удалять
                 if (consumed.y < 0f) {

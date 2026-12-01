@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
                     ),
                     modifier = Modifier.fillMaxSize()
                 )
+                LoginRedirect(navController)
             }
         }
     }

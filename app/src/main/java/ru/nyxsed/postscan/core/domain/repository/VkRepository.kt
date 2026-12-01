@@ -14,6 +14,8 @@ interface VkRepository {
     fun getAccount(): VkAccount?
     suspend fun isContentLiked(ownerId: Long, itemId: Long, type: String, token: String): Boolean
     suspend fun wallGetPostsById(posts: String, token: String): WallGetResponse
+    /** Проверяет фото одним запросом. В ответе только те, о которых VK ответил */
+    suspend fun getPhotoLikes(photos: List<LikeTarget>, token: String): Map<LikeTarget, Boolean>
     /** Проверяет не больше 25 объектов одним запросом */
     suspend fun areContentsLiked(targets: List<LikeTarget>, token: String): LikesBatch
     suspend fun getComments(ownerId: Long, postId: Long, token: String): List<Comment>

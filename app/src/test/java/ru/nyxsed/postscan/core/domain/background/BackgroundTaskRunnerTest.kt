@@ -4,6 +4,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -19,7 +20,9 @@ import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.LikedCleanupProgress
 import ru.nyxsed.postscan.core.domain.usecase.UpdateGroupUseCase
+import ru.nyxsed.postscan.core.domain.util.ErrorLog
 import ru.nyxsed.postscan.core.domain.util.GroupLoadErrors
+import ru.nyxsed.postscan.core.domain.util.LikeCheckMarks
 import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostsForGroupUseCase
 import java.io.IOException
 import kotlin.test.assertEquals
@@ -40,7 +43,9 @@ class BackgroundTaskRunnerTest {
     }
     private val addPost = mockk<AddPostUseCase>(relaxed = true)
     private val updateGroup = mockk<UpdateGroupUseCase>(relaxed = true)
-    private val deleteLikedPosts = mockk<DeleteLikedPostsUseCase>(relaxed = true)
+    private val deleteLikedPosts = mockk<DeleteLikedPostsUseCase> {
+        coEvery { this@mockk.invoke(any(), any()) } returns null
+    }
     private val isTokenValid = mockk<IsTokenValidUseCase> {
         coEvery { this@mockk.invoke() } returns true
     }
@@ -48,6 +53,8 @@ class BackgroundTaskRunnerTest {
         every { this@mockk.invoke() } returns true
     }
     private val errors = GroupLoadErrors()
+    private val likeCheckMarks = mockk<LikeCheckMarks>(relaxed = true)
+    private val errorLog = mockk<ErrorLog>(relaxed = true)
 
     private val runner = BackgroundTaskRunner(
         dbRepository = dbRepository,
@@ -59,6 +66,8 @@ class BackgroundTaskRunnerTest {
         isTokenValidUseCase = isTokenValid,
         isInternetAvailableUseCase = isInternetAvailable,
         groupLoadErrors = errors,
+        likeCheckMarks = likeCheckMarks,
+        errorLog = errorLog,
         currentTime = { 1000L },
     )
 
@@ -177,6 +186,7 @@ class BackgroundTaskRunnerTest {
             val onProgress = secondArg<(LikedCleanupProgress) -> Unit>()
             onProgress(LikedCleanupProgress(done = 1, total = 2, deleted = 1))
             onProgress(LikedCleanupProgress(done = 2, total = 2, deleted = 2, unchecked = 1))
+            null
         }
         errors.set(1, "load error")
 
@@ -189,5 +199,41 @@ class BackgroundTaskRunnerTest {
         assertEquals(100, progress.last().percent)
         // проверка лайков не трогает отметки об ошибках загрузки
         assertEquals(mapOf(1L to "load error"), errors.errors.value)
+        verify { likeCheckMarks.clear(1) }
+        verify { likeCheckMarks.clear(3) }
+    }
+
+    @Test
+    fun `goes through every group when only likes isLiked is exhausted`() = runTest {
+        coEvery { deleteLikedPosts(any(), any()) } coAnswers {
+            secondArg<(LikedCleanupProgress) -> Unit>()(LikedCleanupProgress(done = 3, total = 5, postponed = 2))
+            VkApiException(29, "Rate limit reached", "execute/likes.isLiked")
+        }
+
+        val result = run(type = TaskType.CLEAN_LIKED).result()
+
+        coVerify(exactly = 1) { deleteLikedPosts(3, any()) }
+        assertEquals(TaskOutcome.LIMIT, result.outcome)
+        assertEquals("29: Rate limit reached", result.message)
+        assertEquals(4, result.postponed)
+        verify(exactly = 0) { likeCheckMarks.clear(any()) }
+        verify(exactly = 1) { errorLog.add(any()) }
+    }
+
+    @Test
+    fun `keeps the check marks and reports the VK error when likes are limited`() = runTest {
+        coEvery { deleteLikedPosts(3, any()) } coAnswers {
+            secondArg<(LikedCleanupProgress) -> Unit>()(LikedCleanupProgress(done = 4, total = 10))
+            throw VkApiException(9, "Flood control", "execute")
+        }
+
+        val result = run(type = TaskType.CLEAN_LIKED).result()
+
+        assertEquals(TaskOutcome.LIMIT, result.outcome)
+        assertEquals("9: Flood control", result.message)
+        verify(exactly = 0) { likeCheckMarks.clear(any()) }
+        verify(exactly = 1) {
+            errorLog.add("CLEAN_LIKED | group 2/2 \"group3\" | checked 4/10 | VK 9 execute: Flood control")
+        }
     }
 }

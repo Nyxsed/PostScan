@@ -2,6 +2,7 @@ package ru.nyxsed.postscan.core.data.repository
 
 import com.vk.id.VKID
 import ru.nyxsed.postscan.core.data.mapper.LikesExecuteMapper
+import ru.nyxsed.postscan.core.data.mapper.PhotoLikesMapper
 import ru.nyxsed.postscan.core.data.mapper.VkMapper
 import ru.nyxsed.postscan.core.data.models.response.groupsget.GroupsGetResponse
 import ru.nyxsed.postscan.core.data.models.response.newsfeedget.WallGetResponse
@@ -80,6 +81,14 @@ class VkRepositoryImpl(
         token: String,
     ): WallGetResponse {
         return apiService.wallGetById(token, posts)
+    }
+
+    override suspend fun getPhotoLikes(
+        photos: List<LikeTarget>,
+        token: String,
+    ): Map<LikeTarget, Boolean> {
+        val ids = photos.joinToString(",") { "${it.ownerId}_${it.itemId}" }
+        return PhotoLikesMapper.mapResponse(apiService.photosGetById(token, ids))
     }
 
     override suspend fun areContentsLiked(

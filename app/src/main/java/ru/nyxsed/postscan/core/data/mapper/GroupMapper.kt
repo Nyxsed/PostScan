@@ -10,7 +10,8 @@ object GroupMapper {
             name = name,
             screenName = screenName,
             avatarUrl = avatarUrl,
-            lastFetchDate = lastFetchDate
+            lastFetchDate = lastFetchDate,
+            keepViewedPosts = keepViewedPosts
         )
     }
 
@@ -20,7 +21,8 @@ object GroupMapper {
             name = name,
             screenName = screenName,
             avatarUrl = avatarUrl,
-            lastFetchDate = lastFetchDate
+            lastFetchDate = lastFetchDate,
+            keepViewedPosts = keepViewedPosts
         )
     }
 }

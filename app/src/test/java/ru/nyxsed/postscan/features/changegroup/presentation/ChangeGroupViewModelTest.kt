@@ -5,8 +5,6 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -20,8 +18,10 @@ import ru.nyxsed.postscan.core.domain.background.BackgroundTasksState
 import ru.nyxsed.postscan.core.domain.usecase.DeleteGroupPostsUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
-import ru.nyxsed.postscan.core.domain.usecase.UpdateGroupUseCase
-import ru.nyxsed.postscan.core.event.UiEvent
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupKeepViewedPostsUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupLastFetchDateUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SetGroupNameUseCase
+import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.stubGroup
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +35,9 @@ class ChangeGroupViewModelTest {
     private val getResourceUseCase = mockk<GetResourceUseCase>(relaxed = true)
     private val isInternetAvailableUseCase = mockk<IsInternetAvailableUseCase>()
     private val deleteGroupPostsUseCase = mockk<DeleteGroupPostsUseCase>(relaxed = true)
-    private val updateGroupUseCase = mockk<UpdateGroupUseCase>(relaxed = true)
+    private val setGroupNameUseCase = mockk<SetGroupNameUseCase>(relaxed = true)
+    private val setGroupLastFetchDateUseCase = mockk<SetGroupLastFetchDateUseCase>(relaxed = true)
+    private val setGroupKeepViewedPostsUseCase = mockk<SetGroupKeepViewedPostsUseCase>(relaxed = true)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @BeforeEach
@@ -47,7 +49,9 @@ class ChangeGroupViewModelTest {
             getResourceUseCase = getResourceUseCase,
             isInternetAvailableUseCase = isInternetAvailableUseCase,
             deleteGroupPostsUseCase = deleteGroupPostsUseCase,
-            updateGroupUseCase = updateGroupUseCase,
+            setGroupNameUseCase = setGroupNameUseCase,
+            setGroupLastFetchDateUseCase = setGroupLastFetchDateUseCase,
+            setGroupKeepViewedPostsUseCase = setGroupKeepViewedPostsUseCase,
             backgroundTasks = mockk(relaxed = true) {
                 every { state } returns flowOf(BackgroundTasksState())
             },
@@ -91,11 +95,33 @@ class ChangeGroupViewModelTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `UpdateGroup intent calls useCase and emits NavigateBack`() = runTest {
-        val eventDeferred = async { vm.uiEventFlow.first() }
-        vm.processIntent(ChangeGroupIntent.UpdateGroup)
+    fun `new name is saved immediately, empty one is not`() = runTest {
+        vm.processIntent(ChangeGroupIntent.ChangeGroupName(""))
+        vm.processIntent(ChangeGroupIntent.ChangeGroupName("newName"))
         runCurrent()
-        coVerify { updateGroupUseCase(any()) }
-        assertTrue(eventDeferred.await() is UiEvent.NavigateBack)
+
+        coVerify(exactly = 1) { setGroupNameUseCase(any(), any()) }
+        coVerify { setGroupNameUseCase(group.groupId, "newName") }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `date is saved only when it is complete and valid`() = runTest {
+        vm.processIntent(ChangeGroupIntent.ChangeLastFetchDate("0102"))
+        vm.processIntent(ChangeGroupIntent.ChangeLastFetchDate("31022026"))
+        vm.processIntent(ChangeGroupIntent.ChangeLastFetchDate("01022026"))
+        runCurrent()
+
+        coVerify(exactly = 1) { setGroupLastFetchDateUseCase(any(), any()) }
+        coVerify { setGroupLastFetchDateUseCase(group.groupId, "01022026".toDateLong()) }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `keepViewedPosts is saved immediately`() = runTest {
+        vm.processIntent(ChangeGroupIntent.ChangeKeepViewedPosts(true))
+        runCurrent()
+
+        coVerify { setGroupKeepViewedPostsUseCase(group.groupId, true) }
     }
 }

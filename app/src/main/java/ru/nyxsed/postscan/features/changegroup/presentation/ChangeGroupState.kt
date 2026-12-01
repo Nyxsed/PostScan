@@ -8,6 +8,7 @@ data class ChangeGroupState (
     val screenName: String = "",
     val avatarUrl: String = "",
     val lastFetchDate: String = "",
+    val keepViewedPosts: Boolean = false,
     // сколько постов группы сейчас сохранено
     val postCount: Int = 0,
     val showDeleteDialog: Boolean = false,
