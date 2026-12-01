@@ -8,6 +8,11 @@ plugins {
     alias(libs.plugins.vkid.manifest.placeholders)
 }
 
+// Имя APK/AAB по названию проекта: PostScan-release.apk вместо app-release.apk
+base {
+    archivesName.set(rootProject.name)
+}
+
 android {
     namespace = "ru.nyxsed.postscan"
     compileSdk {
