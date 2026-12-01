@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,12 +59,14 @@ fun PostCard(
     onCommentsClicked: (Post) -> Unit,
     onGroupClicked: (Post) -> Unit,
 ) {
-    Card {
+    Card(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.secondary)
-                .padding(8.dp)
+                .padding(12.dp)
         ) {
             PostHeader(
                 post = post,
@@ -98,7 +99,7 @@ fun PostCard(
                         .fillMaxWidth(),
                     text = stringResource(R.string.albums),
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSecondary,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 post.content
                     .filter { it.type == "album" }
@@ -107,8 +108,8 @@ fun PostCard(
                             modifier = Modifier
                                 .padding(top = 2.dp)
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(lerp(MaterialTheme.colorScheme.secondary, Color.Black, 0.1f)),
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                             horizontalArrangement = Arrangement.Start,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -123,7 +124,7 @@ fun PostCard(
                                         }
                                     ),
                                 text = it.title,
-                                color = MaterialTheme.colorScheme.onSecondary,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             if (settingUseMihon) {
                                 IconButton(
@@ -136,7 +137,7 @@ fun PostCard(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_mihon),
-                                        tint = MaterialTheme.colorScheme.onSecondary,
+                                        tint = MaterialTheme.colorScheme.onSurface,
                                         contentDescription = null
                                     )
                                 }
@@ -158,7 +159,7 @@ fun PostCard(
                             modifier = Modifier
                                 .size(24.dp),
                             painter = painterResource(R.drawable.ic_mihon),
-                            tint = MaterialTheme.colorScheme.onSecondary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             contentDescription = null
                         )
                     }
@@ -174,7 +175,7 @@ fun PostCard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_delete),
-                        tint = MaterialTheme.colorScheme.onSecondary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         contentDescription = null
                     )
                 }
@@ -185,13 +186,13 @@ fun PostCard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_comment),
-                        tint = MaterialTheme.colorScheme.onSecondary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         contentDescription = null
                     )
                 }
                 LikeButton(
                     isLiked = post.isLiked,
-                    emptyTint = MaterialTheme.colorScheme.onSecondary,
+                    emptyTint = MaterialTheme.colorScheme.onSurface,
                     onClick = {
                         onToVkClicked(post)
                     }
@@ -225,7 +226,7 @@ private fun ExpandableText(
     ) {
         Text(
             text = text,
-            color = MaterialTheme.colorScheme.onSecondary,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!isExpanded) isOverflowing = it.hasVisualOverflow }
@@ -234,7 +235,7 @@ private fun ExpandableText(
             Text(
                 modifier = Modifier.padding(top = 4.dp),
                 text = stringResource(if (isExpanded) R.string.collapse else R.string.show_more),
-                color = MaterialTheme.colorScheme.onSecondary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -284,14 +285,14 @@ fun PostHeader(
         ) {
             Text(
                 text = post.ownerName,
-                color = MaterialTheme.colorScheme.onSecondary,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = post.publicationDate.toStringDate(),
-                color = MaterialTheme.colorScheme.onSecondary,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleSmall
             )
         }
