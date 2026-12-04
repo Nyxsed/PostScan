@@ -89,3 +89,5 @@ out/
 ~/
 /app/release/baselineProfiles/
 /app/release/output-metadata.json
+# mapping генерируется R8 при каждой релизной сборке и хранится как артефакт, а не в git
+/app/release/mapping.txt
