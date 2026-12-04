@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -33,11 +32,8 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import com.composegears.tiamat.compose.navController
 import com.composegears.tiamat.compose.navDestination
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import ru.nyxsed.postscan.R
@@ -63,9 +59,6 @@ private const val ALL_GROUPS = 0L
 
 /** На сколько постов вперёд заранее загружаются превью */
 private const val PREFETCH_POSTS = 3
-
-/** Пауза после прокрутки, прежде чем проверить лайки */
-private const val LIKES_CHECK_DELAY = 500L
 
 /**
  * Экран постов, входная точка приложения
@@ -100,7 +93,6 @@ val PostsScreen by navDestination<Unit> {
         listStates = listStates,
         postsFor = postsViewModel::postsFor,
         viewedPosts = postsViewModel.viewedPosts,
-        refreshLikes = postsViewModel::refreshLikes,
         processIntent = {
             postsViewModel.processIntent(it)
         },
@@ -117,7 +109,6 @@ fun PostsScreenContent(
     listStates: MutableMap<Long, LazyListState>,
     postsFor: (Long, SortOption) -> Flow<PagingData<Post>>,
     viewedPosts: ViewedPostsSession,
-    refreshLikes: suspend (List<Post>) -> Boolean,
     processIntent: (PostsIntent) -> Unit,
     snackbarHostState: SnackbarHostState,
 ) {
@@ -231,7 +222,6 @@ fun PostsScreenContent(
                                 state = state,
                                 postsFor = postsFor,
                                 viewedPosts = viewedPosts,
-                                refreshLikes = refreshLikes,
                                 listStates = listStates,
                                 processIntent = processIntent,
                             )
@@ -250,7 +240,6 @@ private fun PostsList(
     state: PostsState,
     postsFor: (Long, SortOption) -> Flow<PagingData<Post>>,
     viewedPosts: ViewedPostsSession,
-    refreshLikes: suspend (List<Post>) -> Boolean,
     listStates: MutableMap<Long, LazyListState>,
     processIntent: (PostsIntent) -> Unit,
 ) {
@@ -263,7 +252,6 @@ private fun PostsList(
     }
 
     PrefetchImages(listState = listState, posts = posts)
-    CheckVisibleLikes(listState = listState, posts = posts, refreshLikes = refreshLikes)
 
     val keptGroupIds = remember(state.groups) {
         state.groups.filter { it.keepViewedPosts }.map { it.groupId }.toSet()
@@ -421,39 +409,6 @@ private fun LazyListState.snapshot(posts: LazyPagingItems<Post>): ViewportSnapsh
 
 private val Post.listKey: String
     get() = "${ownerId}_$postId"
-
-/**
- * Проверяет лайки у постов на экране. Каждый пост проверяется один раз,
- * а после возвращения на экран (например из VK) - заново
- */
-@Composable
-private fun CheckVisibleLikes(
-    listState: LazyListState,
-    posts: LazyPagingItems<Post>,
-    refreshLikes: suspend (List<Post>) -> Boolean,
-) {
-    val scope = rememberCoroutineScope()
-    LifecycleResumeEffect(listState, posts) {
-        val checked = mutableSetOf<Pair<Long, Long>>()
-        val job = scope.launch {
-            snapshotFlow {
-                listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
-                    if (info.index < posts.itemCount) posts.peek(info.index) else null
-                }
-            }
-                .distinctUntilChangedBy { visible -> visible.map { it.ownerId to it.postId } }
-                // во время быстрой прокрутки запросы не отправляются
-                .collectLatest { visible ->
-                    delay(LIKES_CHECK_DELAY)
-                    val unchecked = visible.filter { (it.ownerId to it.postId) !in checked }
-                    if (unchecked.isNotEmpty() && refreshLikes(unchecked)) {
-                        unchecked.forEach { checked.add(it.ownerId to it.postId) }
-                    }
-                }
-        }
-        onPauseOrDispose { job.cancel() }
-    }
-}
 
 /** Заранее загружает превью следующих постов, чтобы при прокрутке они уже были в кэше */
 @Composable

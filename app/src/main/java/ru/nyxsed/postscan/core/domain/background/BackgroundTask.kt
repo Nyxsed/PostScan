@@ -6,10 +6,10 @@ enum class TaskType {
 
     /** Посты за период */
     LOAD_PERIOD,
-
-    /** Удаление постов с лайками */
-    CLEAN_LIKED,
 }
+
+/** null для типа, удалённого в новой версии: такая задача просто завершится без работы */
+fun taskTypeOrNull(name: String): TaskType? = runCatching { TaskType.valueOf(name) }.getOrNull()
 
 /**
  * Долгая операция, которая выполняется в фоне
@@ -38,8 +38,6 @@ data class TaskProgress(
     val groupCount: Int = 0,
     /** Общий прогресс задачи */
     val percent: Int = 0,
-    /** Сколько постов с лайками удалено */
-    val deleted: Int = 0,
 )
 
 enum class TaskOutcome {
@@ -58,16 +56,11 @@ enum class TaskOutcome {
  * Итог последней завершённой задачи
  *
  * @param failedGroups сколько групп загрузить не удалось
- * @param unchecked сколько вложений VK не дал проверить
- * @param postponed сколько вложений не проверено из-за лимита VK
  */
 data class TaskResult(
     val type: TaskType,
     val outcome: TaskOutcome,
     val groupCount: Int = 0,
     val failedGroups: Int = 0,
-    val deleted: Int = 0,
-    val unchecked: Int = 0,
     val message: String = "",
-    val postponed: Int = 0,
 )

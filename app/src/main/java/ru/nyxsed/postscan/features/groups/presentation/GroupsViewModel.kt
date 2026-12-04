@@ -67,13 +67,6 @@ class GroupsViewModel(
             }
         }
         viewModelScope.launch {
-            getSettingBooleanFlowUseCase(SettingKey.NOT_LOAD_LIKED_POSTS)
-                .distinctUntilChanged()
-                .collect { setting ->
-                    _state.update { it.copy(canDeleteLiked = setting) }
-                }
-        }
-        viewModelScope.launch {
             backgroundTasks.state.collect { tasks ->
                 _state.update { it.copy(tasks = tasks) }
             }
@@ -119,8 +112,6 @@ class GroupsViewModel(
                 GroupsIntent.ToggleDeleteAllGroupsDialog -> toggleDeleteAllGroupsDialog()
                 GroupsIntent.DeleteAllGroups -> deleteAllGroups()
                 is GroupsIntent.SetAllLastFetchDate -> setAllLastFetchDate(intent.date)
-                GroupsIntent.ToggleLikedCleanupDialog -> toggleLikedCleanupDialog()
-                GroupsIntent.DeleteLikedPosts -> deleteLikedPosts()
                 GroupsIntent.CancelTasks -> backgroundTasks.cancel()
                 GroupsIntent.DismissTaskResult -> backgroundTasks.dismissResult()
                 is GroupsIntent.ChangeFilterQuery -> Unit
@@ -186,23 +177,6 @@ class GroupsViewModel(
             deleteAllPostsUseCase()
             toggleDeleteAllDialog()
         }
-    }
-
-    private fun toggleLikedCleanupDialog() {
-        _state.update { it.copy(showLikedCleanupDialog = !it.showLikedCleanupDialog) }
-    }
-
-    private suspend fun deleteLikedPosts() {
-        toggleLikedCleanupDialog()
-        if (!isInternetAvailableUseCase()) {
-            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.no_internet_connection)))
-            return
-        }
-        if (!isTokenValidUseCase()) {
-            _uiEventFlow.emit(UiEvent.NavigateTo(LoginScreen))
-            return
-        }
-        backgroundTasks.enqueue(BackgroundTask(TaskType.CLEAN_LIKED))
     }
 
     private fun toggleDeleteAllGroupsDialog() {

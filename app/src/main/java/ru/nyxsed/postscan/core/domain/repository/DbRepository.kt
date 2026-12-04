@@ -14,7 +14,6 @@ interface DbRepository {
     suspend fun addPost(post: Post)
     suspend fun addPosts(posts: List<Post>)
     suspend fun deletePost(post: Post)
-    suspend fun updatePostLike(ownerId: Long, postId: Long, isLiked: Boolean)
     suspend fun deleteAllPostsForGroup(group: Group)
     fun getAllGroups(): StateFlow<List<Group>>
     /** Группы прямо из базы: [getAllGroups] сразу после запуска процесса ещё пуст */

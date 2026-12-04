@@ -136,13 +136,6 @@ fun ChangeGroupScreenContent(
                     label = stringResource(R.string.delete_posts),
                     onClick = { processIntent(ChangeGroupIntent.ToggleDeleteDialog) }
                 )
-                if (state.canDeleteLiked) {
-                    BasicButton(
-                        label = stringResource(R.string.delete_liked_posts),
-                        enabled = !state.tasks.isActive,
-                        onClick = { processIntent(ChangeGroupIntent.ToggleLikedCleanupDialog) }
-                    )
-                }
             }
             BackgroundTaskCard(
                 state = state.tasks,
@@ -151,13 +144,6 @@ fun ChangeGroupScreenContent(
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
-        DeleteModalDialog(
-            title = stringResource(R.string.delete_liked_posts),
-            description = stringResource(R.string.delete_liked_posts_group_question),
-            showDialog = state.showLikedCleanupDialog,
-            onDismiss = { processIntent(ChangeGroupIntent.ToggleLikedCleanupDialog) },
-            onConfirmClicked = { processIntent(ChangeGroupIntent.DeleteLikedPosts) }
-        )
         DownloadModalDialog(
             showDialog = state.showDownloadDialog,
             onDismiss = { processIntent(ChangeGroupIntent.ToggleDownloadDialog) },

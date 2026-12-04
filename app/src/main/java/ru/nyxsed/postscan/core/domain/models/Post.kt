@@ -12,6 +12,5 @@ data class Post(
     val publicationDate: Long,
     val contentText: String,
     val content: List<Content>,
-    val isLiked: Boolean,
     val haveReposts: Boolean,
 ) : Parcelable

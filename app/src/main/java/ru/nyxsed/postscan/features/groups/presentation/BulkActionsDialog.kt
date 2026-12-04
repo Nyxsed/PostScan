@@ -33,9 +33,6 @@ fun BulkActionsDialog(
     showDialog: Boolean,
     hasGroups: Boolean,
     isLoading: Boolean,
-    showDeleteLiked: Boolean,
-    isDeletingLiked: Boolean,
-    onDeleteLikedClicked: () -> Unit,
     onDismiss: () -> Unit,
     onSetDateClicked: (String) -> Unit,
     onDownloadClicked: () -> Unit,
@@ -77,14 +74,6 @@ fun BulkActionsDialog(
                     enabled = hasGroups && !isLoading,
                     onClick = onDownloadClicked
                 )
-                if (showDeleteLiked) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    BasicButton(
-                        label = stringResource(R.string.delete_liked_posts),
-                        enabled = !isLoading && !isDeletingLiked,
-                        onClick = onDeleteLikedClicked
-                    )
-                }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 BasicButton(
                     label = stringResource(R.string.delete_all_posts),

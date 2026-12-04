@@ -1,7 +1,6 @@
 package ru.nyxsed.postscan.core.di
 
 import org.koin.dsl.module
-import ru.nyxsed.postscan.core.domain.usecase.DeleteLikedPostsUseCase
 import ru.nyxsed.postscan.core.domain.util.GroupLoadErrors
 import ru.nyxsed.postscan.core.domain.usecase.AddPostUseCase
 import ru.nyxsed.postscan.core.domain.usecase.DeleteGroupPostsUseCase
@@ -35,12 +34,11 @@ val coreModule = module {
     factory { DeleteGroupUseCase(get()) }
     factory { DeleteGroupPostsUseCase(get()) }
     factory { AddPostUseCase(get()) }
-    factory { GetPostsForGroupDateIntervalUseCase(get(), get(), get()) }
+    factory { GetPostsForGroupDateIntervalUseCase(get(), get()) }
     factory { UpdateGroupUseCase(get()) }
     factory { SetGroupKeepViewedPostsUseCase(get()) }
     factory { SetGroupNameUseCase(get()) }
     factory { SetGroupLastFetchDateUseCase(get()) }
     factory { GetResourceUseCase(get()) }
     single { GroupLoadErrors(get()) }
-    factory { DeleteLikedPostsUseCase(get(), get(), get(), get(), get()) }
 }

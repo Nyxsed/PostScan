@@ -13,8 +13,5 @@ data class ChangeGroupState (
     val postCount: Int = 0,
     val showDeleteDialog: Boolean = false,
     val showDownloadDialog: Boolean = false,
-    // удаление постов с лайками доступно, только если такие посты не загружаются
-    val canDeleteLiked: Boolean = false,
-    val showLikedCleanupDialog: Boolean = false,
     val tasks: BackgroundTasksState = BackgroundTasksState(),
 )

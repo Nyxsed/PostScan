@@ -100,9 +100,6 @@ class PreferencesViewModel(
         observeBooleanSetting(SettingKey.USE_MIHON) { setting ->
             _state.update { it.copy(useMihon = setting) }
         }
-        observeBooleanSetting(SettingKey.NOT_LOAD_LIKED_POSTS) { setting ->
-            _state.update { it.copy(notLoadLikedPosts = setting) }
-        }
     }
 
     private fun observeBooleanSetting(key: SettingKey, apply: (Boolean) -> Unit) {

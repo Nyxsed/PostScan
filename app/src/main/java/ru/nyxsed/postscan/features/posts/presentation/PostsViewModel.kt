@@ -1,6 +1,5 @@
 package ru.nyxsed.postscan.features.posts.presentation
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -46,7 +45,6 @@ class PostsViewModel(
     private val deletePostUseCase: DeletePostUseCase,
     private val getSettingBooleanFlowUseCase: GetSettingBooleanFlowUseCase,
     private val backgroundTasks: BackgroundTasks,
-    private val refreshPostLikesUseCase: RefreshPostLikesUseCase,
     private val savePhotoUseCase: SavePhotoUseCase,
 ) : ViewModel() {
 
@@ -88,22 +86,6 @@ class PostsViewModel(
             .cachedIn(CoroutineScope(viewModelScope.coroutineContext + job))
         return Feed(posts, job)
     }
-
-    /**
-     * Обновляет отметки лайков у постов. Ошибки не показываются: остаётся сохранённая отметка
-     *
-     * @return false, если проверить не удалось
-     */
-    suspend fun refreshLikes(posts: List<Post>): Boolean =
-        try {
-            refreshPostLikesUseCase(posts)
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("PostLikes", "Не удалось проверить лайки", e)
-            false
-        }
 
     /** Пролистанные посты для их удаления при прокрутке */
     val viewedPosts = ViewedPostsSession()

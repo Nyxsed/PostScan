@@ -126,13 +126,6 @@ fun PreferencesScreenContent(
                     onLogoutClicked = { processIntent(PreferencesIntent.Logout) },
                 )
                 SettingRow(
-                    label = stringResource(R.string.not_load_liked_posts),
-                    checked = state.notLoadLikedPosts,
-                    onCheckChange = {
-                        processIntent(PreferencesIntent.ToggleSetting(SettingKey.NOT_LOAD_LIKED_POSTS, it))
-                    }
-                )
-                SettingRow(
                     label = stringResource(R.string.use_mihon_for_manga_search),
                     checked = state.useMihon,
                     onCheckChange = {

@@ -79,10 +79,6 @@ class DbRepositoryImpl(
         dbDao.deletePost(post.toEntityWithContent())
     }
 
-    override suspend fun updatePostLike(ownerId: Long, postId: Long, isLiked: Boolean) {
-        dbDao.updatePostLike(ownerId, postId, isLiked)
-    }
-
     override suspend fun deleteAllPostsForGroup(group: Group) {
         dbDao.deleteAllPostsForGroup(group.groupId)
     }

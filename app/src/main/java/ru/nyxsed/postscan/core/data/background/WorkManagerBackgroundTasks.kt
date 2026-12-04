@@ -22,6 +22,7 @@ import ru.nyxsed.postscan.core.domain.background.BackgroundTasksState
 import ru.nyxsed.postscan.core.domain.background.TaskOutcome
 import ru.nyxsed.postscan.core.domain.background.TaskResult
 import ru.nyxsed.postscan.core.domain.background.TaskType
+import ru.nyxsed.postscan.core.domain.background.taskTypeOrNull
 
 /** Очередь задач - одна уникальная цепочка WorkManager, поэтому переживает закрытие приложения */
 class WorkManagerBackgroundTasks(
@@ -90,8 +91,6 @@ class WorkManagerBackgroundTasks(
             type = type,
             outcome = TaskOutcome.CANCELLED,
             failedGroups = checkpoint.failedGroups,
-            deleted = checkpoint.deleted,
-            unchecked = checkpoint.unchecked,
         )
         store.saveResult(result)
         notifications.showResult(result)
@@ -106,5 +105,5 @@ class WorkManagerBackgroundTasks(
         tags.firstOrNull { it.startsWith(KEY_TAG) }?.removePrefix(KEY_TAG)
 
     private fun WorkInfo.taskType(): TaskType? =
-        taskKey()?.substringBefore(':')?.let { TaskType.valueOf(it) }
+        taskKey()?.substringBefore(':')?.let(::taskTypeOrNull)
 }

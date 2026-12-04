@@ -50,3 +50,28 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         )
     }
 }
+
+/**
+ * Лайки больше не анализируются, поэтому из постов убирается колонка `isLiked`.
+ * SQLite не умеет удалять колонку, поэтому таблица пересоздаётся с переносом данных.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `posts_new` (`postId` INTEGER NOT NULL, `ownerId` INTEGER NOT NULL, " +
+                "`ownerName` TEXT NOT NULL, `ownerImageUrl` TEXT NOT NULL, `publicationDate` INTEGER NOT NULL, " +
+                "`contentText` TEXT NOT NULL, `content` TEXT NOT NULL, `haveReposts` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`ownerId`, `postId`))"
+        )
+        db.execSQL(
+            "INSERT INTO `posts_new` (postId, ownerId, ownerName, ownerImageUrl, publicationDate, contentText, content, haveReposts) " +
+                "SELECT postId, ownerId, ownerName, ownerImageUrl, publicationDate, contentText, content, haveReposts FROM `posts`"
+        )
+        db.execSQL("DROP TABLE `posts`")
+        db.execSQL("ALTER TABLE `posts_new` RENAME TO `posts`")
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_posts_publicationDate_ownerId_postId` " +
+                "ON `posts` (`publicationDate`, `ownerId`, `postId`)"
+        )
+    }
+}

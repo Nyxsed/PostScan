@@ -25,9 +25,6 @@ interface DbDao {
     @Delete
     suspend fun deletePost(post: PostEntity)
 
-    @Query("UPDATE posts SET isLiked = :isLiked WHERE ownerId = :ownerId AND postId = :postId")
-    suspend fun updatePostLike(ownerId: Long, postId: Long, isLiked: Boolean)
-
     // groupId = 0 - посты всех групп
     @Query("SELECT * FROM posts WHERE :groupId = 0 OR ABS(ownerId) = :groupId ORDER BY publicationDate ASC, ownerId, postId")
     fun getPostsAscending(groupId: Long): PagingSource<Int, PostEntity>

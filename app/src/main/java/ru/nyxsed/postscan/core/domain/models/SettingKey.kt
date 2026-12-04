@@ -1,7 +1,6 @@
 package ru.nyxsed.postscan.core.domain.models
 
 enum class SettingKey {
-    NOT_LOAD_LIKED_POSTS,
     USE_MIHON,
     SHOWED_TUTORIAL_POSTS,
     SHOWED_TUTORIAL_GROUPS,

@@ -45,7 +45,6 @@ class VkMapper {
                     listContent.addAll(listRepostContent)
                 }
 
-                val isLiked = post.likes?.userLikes?.let { it > 0 } ?: false
                 val safeOwnerId = post.ownerId ?: 0
                 val publicationDate = (post.date ?: 0) * 1000
 
@@ -56,7 +55,6 @@ class VkMapper {
                     ownerImageUrl = group.photo50 ?: "",
                     publicationDate = publicationDate,
                     contentText = post.text ?: "",
-                    isLiked = isLiked,
                     content = listContent,
                     haveReposts = !copyHistory.isNullOrEmpty()
                 )
@@ -67,11 +65,6 @@ class VkMapper {
 
         return result
     }
-
-    /** Отметки "мне нравится" по постам: (ownerId, postId) - стоит ли лайк */
-    fun mapWallGetResponseToLikes(response: WallGetResponse): Map<Pair<Long, Long>, Boolean> =
-        response.content?.items.orEmpty()
-            .associate { post -> (post.ownerId to post.id) to ((post.likes?.userLikes ?: 0) > 0) }
 
     fun mapGroupsGetResponseToGroups(response: GroupsGetResponse): List<Group> {
         val result = mutableListOf<Group>()

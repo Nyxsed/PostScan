@@ -2,7 +2,6 @@ package ru.nyxsed.postscan
 
 import ru.nyxsed.postscan.core.data.models.response.newsfeedget.GroupResponse
 import ru.nyxsed.postscan.core.data.models.response.newsfeedget.ItemResponse
-import ru.nyxsed.postscan.core.data.models.response.newsfeedget.LikesResponse
 import ru.nyxsed.postscan.core.domain.models.Comment
 import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Group
@@ -11,7 +10,6 @@ import ru.nyxsed.postscan.core.domain.models.Post
 //entity
 fun stubPost(
     publicationDate: Long = 0L,
-    isLiked: Boolean = false,
     postId: Long = 1L,
     ownerId: Long = 1L,
     ownerName: String = "name",
@@ -21,7 +19,6 @@ fun stubPost(
     haveReposts: Boolean = false,
 ): Post = Post(
     publicationDate = publicationDate,
-    isLiked = isLiked,
     postId = postId,
     ownerId = ownerId,
     ownerName = ownerName,
@@ -90,15 +87,10 @@ fun stubGroupResponse() = GroupResponse(
     photo50 = "photo"
 )
 
-fun stubLikeResponse() = LikesResponse(
-    userLikes = 1
-)
-
 fun stubItemResponse() = ItemResponse(
     attachments = emptyList(),
     date = 1L,
     id = 1L,
-    likes = stubLikeResponse(),
     ownerId = 1L,
     postId = 1L,
     text = "text",

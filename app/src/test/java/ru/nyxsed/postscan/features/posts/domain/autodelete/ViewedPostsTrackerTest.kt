@@ -14,7 +14,6 @@ class ViewedPostsTrackerTest {
         publicationDate = number.toLong(),
         contentText = text,
         content = emptyList(),
-        isLiked = false,
         haveReposts = false,
     )
 

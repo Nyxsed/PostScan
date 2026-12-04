@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.nyxsed.postscan.R
@@ -15,12 +14,9 @@ import ru.nyxsed.postscan.core.domain.background.BackgroundTask
 import ru.nyxsed.postscan.core.domain.background.BackgroundTasks
 import ru.nyxsed.postscan.core.domain.background.TaskType
 import ru.nyxsed.postscan.core.domain.models.Group
-import ru.nyxsed.postscan.core.domain.models.SettingKey
 import ru.nyxsed.postscan.core.domain.usecase.DeleteGroupPostsUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
-import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
-import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetGroupKeepViewedPostsUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetGroupLastFetchDateUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetGroupNameUseCase
@@ -29,7 +25,6 @@ import ru.nyxsed.postscan.core.util.Constants.VK_URL
 import ru.nyxsed.postscan.core.util.Constants.isValidDate
 import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
-import ru.nyxsed.postscan.features.login.presentation.LoginScreen
 import ru.nyxsed.postscan.features.posts.domain.usecase.GetPostCountsUseCase
 
 class ChangeGroupViewModel(
@@ -41,8 +36,6 @@ class ChangeGroupViewModel(
     private val setGroupLastFetchDateUseCase: SetGroupLastFetchDateUseCase,
     private val setGroupKeepViewedPostsUseCase: SetGroupKeepViewedPostsUseCase,
     private val backgroundTasks: BackgroundTasks,
-    private val getSettingBooleanFlowUseCase: GetSettingBooleanFlowUseCase,
-    private val isTokenValidUseCase: IsTokenValidUseCase,
     private val getPostCountsUseCase: GetPostCountsUseCase,
 ) : ViewModel() {
 
@@ -57,13 +50,6 @@ class ChangeGroupViewModel(
             getPostCountsUseCase().collect { counts ->
                 _state.update { it.copy(postCount = counts[group.groupId] ?: 0) }
             }
-        }
-        viewModelScope.launch {
-            getSettingBooleanFlowUseCase(SettingKey.NOT_LOAD_LIKED_POSTS)
-                .distinctUntilChanged()
-                .collect { setting ->
-                    _state.update { it.copy(canDeleteLiked = setting) }
-                }
         }
         viewModelScope.launch {
             backgroundTasks.state.collect { tasks ->
@@ -95,8 +81,6 @@ class ChangeGroupViewModel(
                 ChangeGroupIntent.OpenGroupUri -> openGroupUri()
                 is ChangeGroupIntent.LoadPosts -> loadPosts(changeGroupIntent.startDate, changeGroupIntent.endDate)
                 ChangeGroupIntent.DeleteGroupPosts -> deleteGroupPosts()
-                ChangeGroupIntent.ToggleLikedCleanupDialog -> toggleLikedCleanupDialog()
-                ChangeGroupIntent.DeleteLikedPosts -> deleteLikedPosts()
                 ChangeGroupIntent.CancelTasks -> backgroundTasks.cancel()
                 ChangeGroupIntent.DismissTaskResult -> backgroundTasks.dismissResult()
             }
@@ -143,23 +127,6 @@ class ChangeGroupViewModel(
                 endDate = endDate.toDateLong() + 86399000,
             )
         )
-    }
-
-    private fun toggleLikedCleanupDialog() {
-        _state.update { it.copy(showLikedCleanupDialog = !it.showLikedCleanupDialog) }
-    }
-
-    private suspend fun deleteLikedPosts() {
-        toggleLikedCleanupDialog()
-        if (!isInternetAvailableUseCase()) {
-            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.no_internet_connection)))
-            return
-        }
-        if (!isTokenValidUseCase()) {
-            _uiEventFlow.emit(UiEvent.NavigateTo(LoginScreen))
-            return
-        }
-        backgroundTasks.enqueue(BackgroundTask(TaskType.CLEAN_LIKED, groupId = group.groupId))
     }
 
     private fun deleteGroupPosts() {

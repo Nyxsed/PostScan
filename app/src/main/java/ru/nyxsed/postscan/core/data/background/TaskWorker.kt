@@ -20,6 +20,7 @@ import ru.nyxsed.postscan.core.domain.background.TaskOutcome
 import ru.nyxsed.postscan.core.domain.background.TaskProgress
 import ru.nyxsed.postscan.core.domain.background.TaskResult
 import ru.nyxsed.postscan.core.domain.background.TaskType
+import ru.nyxsed.postscan.core.domain.background.taskTypeOrNull
 import ru.nyxsed.postscan.core.domain.util.ErrorLog
 
 /**
@@ -138,7 +139,6 @@ class TaskWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         private const val KEY_GROUP_NUMBER = "groupNumber"
         private const val KEY_GROUP_COUNT = "groupCount"
         private const val KEY_PERCENT = "percent"
-        private const val KEY_DELETED = "deleted"
 
         fun BackgroundTask.toData(): Data = workDataOf(
             KEY_TYPE to type.name,
@@ -148,9 +148,10 @@ class TaskWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         )
 
         private fun Data.toTask(): BackgroundTask? {
-            val type = getString(KEY_TYPE) ?: return null
+            // задача удалённого типа (например, старой проверки лайков) просто завершится
+            val type = getString(KEY_TYPE)?.let(::taskTypeOrNull) ?: return null
             return BackgroundTask(
-                type = TaskType.valueOf(type),
+                type = type,
                 groupId = getLong(KEY_GROUP_ID, BackgroundTask.ALL_GROUPS),
                 startDate = getLong(KEY_START_DATE, 0),
                 endDate = getLong(KEY_END_DATE, 0),
@@ -163,19 +164,17 @@ class TaskWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             KEY_GROUP_NUMBER to groupNumber,
             KEY_GROUP_COUNT to groupCount,
             KEY_PERCENT to percent,
-            KEY_DELETED to deleted,
         )
 
         /** @return null, если задача ещё не сообщала о ходе работы */
         fun Data.toProgress(): TaskProgress? {
-            val type = getString(KEY_TYPE) ?: return null
+            val type = getString(KEY_TYPE)?.let(::taskTypeOrNull) ?: return null
             return TaskProgress(
-                type = TaskType.valueOf(type),
+                type = type,
                 groupName = getString(KEY_GROUP_NAME).orEmpty(),
                 groupNumber = getInt(KEY_GROUP_NUMBER, 0),
                 groupCount = getInt(KEY_GROUP_COUNT, 0),
                 percent = getInt(KEY_PERCENT, 0),
-                deleted = getInt(KEY_DELETED, 0),
             )
         }
     }
