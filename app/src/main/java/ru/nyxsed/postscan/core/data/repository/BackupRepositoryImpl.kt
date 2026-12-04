@@ -18,6 +18,7 @@ import ru.nyxsed.postscan.core.data.database.AppDatabase
 import ru.nyxsed.postscan.core.data.database.DbDao
 import ru.nyxsed.postscan.core.data.database.MIGRATION_1_2
 import ru.nyxsed.postscan.core.data.database.MIGRATION_2_3
+import ru.nyxsed.postscan.core.data.database.MIGRATION_3_4
 import ru.nyxsed.postscan.core.domain.models.BackupResult
 import ru.nyxsed.postscan.core.domain.repository.BackupRepository
 import java.io.File
@@ -88,6 +89,7 @@ class BackupRepositoryImpl(
                 database.withTransaction {
                     database.DbDao().deleteAllPosts()
                     database.DbDao().deleteAllGroups()
+                    database.DbDao().deleteAllSavedPhotos()
                     copyData(from = source.DbDao(), to = database.DbDao())
                 }
             } finally {
@@ -123,7 +125,7 @@ class BackupRepositoryImpl(
     private fun openTemporaryDatabase(name: String): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, name)
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
 
     // проверки до открытия через Room: пустую или чужую базу он бы принял за новую
@@ -161,6 +163,7 @@ class BackupRepositoryImpl(
 
     private suspend fun copyData(from: DbDao, to: DbDao) {
         to.insertGroups(from.getGroupsSnapshot())
+        to.insertSavedPhotos(from.getSavedPhotosSnapshot())
 
         // посты переносятся порциями, чтобы не держать всю таблицу в памяти
         var lastOwnerId = Long.MIN_VALUE

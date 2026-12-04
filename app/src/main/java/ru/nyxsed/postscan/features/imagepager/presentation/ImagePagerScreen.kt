@@ -53,7 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -75,7 +74,6 @@ import ru.nyxsed.postscan.core.util.Constants.SAUCENAO_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.TINEYE_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.TRACE_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.YANDEX_SEARCH_URL
-import ru.nyxsed.postscan.uikit.components.LikeIndicator
 import ru.nyxsed.postscan.uikit.components.SavePhotoButton
 import ru.nyxsed.postscan.uikit.components.VkButton
 
@@ -97,12 +95,6 @@ val ImagePagerScreen by navDestination<ImagePagerArgs> {
         initialPage = state.pageIndex,
         pageCount = { state.contentList.size }
     )
-
-    // лайк проверяется при перелистывании и после возвращения из VK
-    LifecycleResumeEffect(pagerState.currentPage) {
-        imagePagerViewModel.processIntent(ImagePagerIntent.CheckLike(pagerState.currentPage))
-        onPauseOrDispose { }
-    }
 
     CollectUiEvent(
         uiEventFlow = imagePagerViewModel.uiEventFlow,
@@ -388,7 +380,6 @@ fun ImagePagerContent(
                             val content = state.contentList[pagerState.currentPage]
                             if (content.isSavablePhoto) {
                                 SavePhotoButton(
-                                    enabled = pagerState.currentPage !in state.savingPages,
                                     tint = Color.White,
                                     onClick = {
                                         processIntent(ImagePagerIntent.SavePhoto(pagerState.currentPage))
@@ -399,10 +390,6 @@ fun ImagePagerContent(
                                 onClick = {
                                     processIntent(ImagePagerIntent.OpenPostUri(content))
                                 }
-                            )
-                            LikeIndicator(
-                                isLiked = state.likes[pagerState.currentPage],
-                                emptyTint = Color.White,
                             )
                         }
                     }

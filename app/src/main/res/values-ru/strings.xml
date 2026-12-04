@@ -97,8 +97,6 @@
     <string name="invalid_date">Такой даты нет</string>
     <string name="pick_date">Выбор даты</string>
     <string name="mihon_not_found">Mihon (Tachiyomi) не установлен</string>
-    <string name="liked">Лайк стоит</string>
-    <string name="not_liked">Лайка нет</string>
     <string name="delete_liked_posts">Удалить посты с лайками</string>
     <string name="delete_liked_posts_all_question">Проверить лайки на всех сохранённых постах и их картинках и удалить посты, где есть хотя бы один лайк? Это может занять много времени.</string>
     <string name="delete_liked_posts_group_question">Проверить лайки на сохранённых постах этой группы и их картинках и удалить посты, где есть хотя бы один лайк? Это может занять много времени.</string>
@@ -126,15 +124,21 @@
     <string name="group_post_count">Загружено постов: %1$d</string>
     <string name="filter_groups_hint">Поиск по названию</string>
     <string name="clear_search">Очистить поиск</string>
-    <string name="like_unknown">Лайк неизвестен</string>
     <string name="auto_delete_viewed_posts">Удалять просмотренные посты при прокрутке</string>
     <string name="auto_delete_viewed_posts_warning">Пост будет удалён автоматически, когда вы пролистаете на 7 постов дальше него. Вернуть его кнопкой «Отмена» будет нельзя.\n\nПосты групп, отмеченных в их настройках, не удаляются. При слишком быстрой прокрутке ничего не удаляется.</string>
     <string name="keep_viewed_posts">Не удалять посты при прокрутке</string>
     <string name="fast_scroll_warning">Слишком быстро: посты не удаляются</string>
     <string name="open_in_vk">Открыть в VK</string>
-    <string name="save_to_vk_photos">Добавить в сохранённые фото</string>
-    <string name="photos_saved">Добавлено в сохранённые фото: %1$d</string>
-    <string name="photos_save_failed">Не удалось сохранить фото: %1$s</string>
-    <string name="photo_auth_title">Доступ к фото</string>
-    <string name="photo_auth_success">Доступ получен. Нажмите сохранить ещё раз</string>
+    <string name="save_to_saved_photos">Добавить в сохранённые картинки</string>
+    <string name="saved_photos_added">Картинка сохранена</string>
+    <string name="saved_photos_already">Уже сохранено</string>
+    <string name="saved_photos_fail">Не удалось сохранить картинку</string>
+    <string name="saved_photos_count">Сохранено картинок: %1$d</string>
+    <string name="export_saved_photos">Экспорт картинок (JSON)</string>
+    <string name="export_saved_photos_message">Экспортировано картинок: %1$d</string>
+    <string name="export_saved_photos_fail">Не удалось экспортировать картинки</string>
+    <string name="clear_saved_photos">Очистить сохранённые картинки</string>
+    <string name="clear_saved_photos_question">Удалить все сохранённые картинки? Это действие нельзя отменить.</string>
+    <string name="clear_saved_photos_message">Удалено картинок: %1$d</string>
+    <string name="clear_saved_photos_fail">Не удалось очистить сохранённые картинки</string>
 </resources>

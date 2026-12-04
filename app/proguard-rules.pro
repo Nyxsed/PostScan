@@ -15,3 +15,8 @@
 -keep,allowobfuscation class ru.nyxsed.postscan.core.data.models.**
 -keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
 -keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
+
+# DTO выгрузки в JSON тоже собираются Gson по рефлексии: без полей файл станет пустым
+-keepclassmembers class ru.nyxsed.postscan.core.data.mapper.SavedPhotosJson$* {
+    <fields>;
+}

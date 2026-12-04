@@ -1,11 +1,13 @@
 package ru.nyxsed.postscan.features.preferences.presentation
 
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vk.id.VKID
 import com.vk.id.logout.VKIDLogoutCallback
 import com.vk.id.logout.VKIDLogoutFail
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,7 +20,6 @@ import kotlinx.coroutines.launch
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.BackupResult
 import ru.nyxsed.postscan.core.domain.models.SettingKey
-import ru.nyxsed.postscan.core.domain.repository.PhotoTokenStore
 import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetVkAccountUseCase
@@ -26,7 +27,10 @@ import ru.nyxsed.postscan.core.domain.usecase.SetSettingBooleanUseCase
 import ru.nyxsed.postscan.core.domain.util.ErrorLog
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.features.login.presentation.LoginScreen
+import ru.nyxsed.postscan.features.preferences.domain.usecase.ClearSavedPhotosUseCase
 import ru.nyxsed.postscan.features.preferences.domain.usecase.ExportDbUseCase
+import ru.nyxsed.postscan.features.preferences.domain.usecase.ExportSavedPhotosUseCase
+import ru.nyxsed.postscan.features.preferences.domain.usecase.GetSavedPhotosCountUseCase
 import ru.nyxsed.postscan.features.preferences.domain.usecase.ImportDbUseCase
 
 class PreferencesViewModel(
@@ -34,11 +38,17 @@ class PreferencesViewModel(
     private val setSettingBooleanUseCase: SetSettingBooleanUseCase,
     private val exportDbUseCase: ExportDbUseCase,
     private val importDbUseCase: ImportDbUseCase,
+    private val exportSavedPhotosUseCase: ExportSavedPhotosUseCase,
+    private val clearSavedPhotosUseCase: ClearSavedPhotosUseCase,
+    private val getSavedPhotosCountUseCase: GetSavedPhotosCountUseCase,
     private val getResourceUseCase: GetResourceUseCase,
     private val getVkAccountUseCase: GetVkAccountUseCase,
     private val errorLog: ErrorLog,
-    private val photoTokenStore: PhotoTokenStore,
 ) : ViewModel() {
+
+    private companion object {
+        const val TAG = "SavedPhotos"
+    }
 
     private val _uiEventFlow = MutableSharedFlow<UiEvent>(replay = 0, extraBufferCapacity = 1)
     val uiEventFlow: SharedFlow<UiEvent> = _uiEventFlow.asSharedFlow()
@@ -51,6 +61,14 @@ class PreferencesViewModel(
             when (intent) {
                 is PreferencesIntent.ExportDB -> exportDataBaseToFile(intent.uri)
                 is PreferencesIntent.ImportDB -> importDataBaseFromFile(intent.uri)
+                is PreferencesIntent.ExportSavedPhotos -> exportSavedPhotos(intent.uri)
+                PreferencesIntent.ClearSavedPhotos -> clearSavedPhotos()
+                PreferencesIntent.ShowClearSavedPhotosDialog ->
+                    _state.update { it.copy(showClearSavedPhotosDialog = true) }
+
+                PreferencesIntent.DismissClearSavedPhotosDialog ->
+                    _state.update { it.copy(showClearSavedPhotosDialog = false) }
+
                 PreferencesIntent.Logout -> logOut()
                 PreferencesIntent.Login -> _uiEventFlow.emit(UiEvent.NavigateTo(LoginScreen))
                 PreferencesIntent.RefreshAccount -> refreshAccount()
@@ -62,6 +80,7 @@ class PreferencesViewModel(
                     errorLog.clear()
                     _state.update { it.copy(errorLog = emptyList()) }
                 }
+
                 is PreferencesIntent.ToggleSetting -> setSettingBooleanUseCase(intent.key, intent.value)
             }
         }
@@ -69,6 +88,7 @@ class PreferencesViewModel(
 
     init {
         observeBooleanSettings()
+        observeSavedPhotosCount()
     }
 
     private fun observeBooleanSettings() {
@@ -90,6 +110,14 @@ class PreferencesViewModel(
         }
     }
 
+    private fun observeSavedPhotosCount() {
+        viewModelScope.launch {
+            getSavedPhotosCountUseCase().collect { count ->
+                _state.update { it.copy(savedPhotosCount = count) }
+            }
+        }
+    }
+
     private fun refreshAccount() {
         _state.update { it.copy(account = getVkAccountUseCase()) }
     }
@@ -98,7 +126,6 @@ class PreferencesViewModel(
         viewModelScope.launch {
             VKID.instance.logout(object : VKIDLogoutCallback {
                 override fun onSuccess() {
-                    photoTokenStore.clear()
                     viewModelScope.launch {
                         refreshAccount()
                         _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.log_out_message)))
@@ -116,32 +143,66 @@ class PreferencesViewModel(
     }
 
     private fun exportDataBaseToFile(uri: Uri) {
-        runBackupOperation {
-            when (exportDbUseCase(uri)) {
+        runFileOperation {
+            val messageId = when (exportDbUseCase(uri)) {
                 BackupResult.SUCCESS -> R.string.export_db_message
                 BackupResult.INVALID_FILE, BackupResult.FAILURE -> R.string.export_db_fail
             }
+            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(messageId)))
         }
     }
 
     private fun importDataBaseFromFile(uri: Uri) {
-        runBackupOperation {
-            when (importDbUseCase(uri)) {
+        runFileOperation {
+            val messageId = when (importDbUseCase(uri)) {
                 BackupResult.SUCCESS -> R.string.import_db_message
                 BackupResult.INVALID_FILE -> R.string.import_db_invalid_file
                 BackupResult.FAILURE -> R.string.import_db_fail
             }
+            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(messageId)))
         }
     }
 
-    // одновременно выполняется только одна операция с резервной копией
-    private fun runBackupOperation(operation: suspend () -> Int) {
-        if (_state.value.isBackupInProgress) return
-        _state.update { it.copy(isBackupInProgress = true) }
+    private fun exportSavedPhotos(uri: Uri) {
+        runFileOperation {
+            val message = try {
+                val count = exportSavedPhotosUseCase(uri)
+                getResourceUseCase(R.string.export_saved_photos_message).format(count)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not export saved photos", e)
+                getResourceUseCase(R.string.export_saved_photos_fail)
+            }
+            _uiEventFlow.emit(UiEvent.ShowToast(message))
+        }
+    }
+
+    private fun clearSavedPhotos() {
+        _state.update { it.copy(showClearSavedPhotosDialog = false) }
+        runFileOperation {
+            val message = try {
+                getResourceUseCase(R.string.clear_saved_photos_message).format(clearSavedPhotosUseCase())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not clear saved photos", e)
+                getResourceUseCase(R.string.clear_saved_photos_fail)
+            }
+            _uiEventFlow.emit(UiEvent.ShowToast(message))
+        }
+    }
+
+    // одновременно выполняется только одна операция с файлами
+    private fun runFileOperation(operation: suspend () -> Unit) {
+        if (_state.value.isFileOperationInProgress) return
+        _state.update { it.copy(isFileOperationInProgress = true) }
         viewModelScope.launch {
-            val messageId = operation()
-            _state.update { it.copy(isBackupInProgress = false) }
-            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(messageId)))
+            try {
+                operation()
+            } finally {
+                _state.update { it.copy(isFileOperationInProgress = false) }
+            }
         }
     }
 

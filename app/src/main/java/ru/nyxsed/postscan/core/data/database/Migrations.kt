@@ -34,3 +34,19 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("ALTER TABLE `groups` ADD COLUMN `keepViewedPosts` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Появляется таблица картинок, сохранённых пользователем */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `saved_photos` (" +
+                "`ownerId` INTEGER NOT NULL, `contentId` INTEGER NOT NULL, `type` TEXT NOT NULL, " +
+                "`urlSmall` TEXT NOT NULL, `urlMedium` TEXT NOT NULL, `urlBig` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, `width` INTEGER NOT NULL, `height` INTEGER NOT NULL, " +
+                "`savedAt` INTEGER NOT NULL, PRIMARY KEY(`ownerId`, `contentId`, `type`))"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_saved_photos_savedAt` ON `saved_photos` (`savedAt`)"
+        )
+    }
+}

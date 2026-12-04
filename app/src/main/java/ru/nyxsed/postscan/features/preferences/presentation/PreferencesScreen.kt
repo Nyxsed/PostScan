@@ -5,17 +5,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,6 +37,7 @@ import ru.nyxsed.postscan.core.event.CollectUiEvent
 import ru.nyxsed.postscan.uikit.components.BackTopBar
 import ru.nyxsed.postscan.uikit.components.BasicButton
 import ru.nyxsed.postscan.uikit.components.CenteredLoadingIndicator
+import ru.nyxsed.postscan.uikit.components.DeleteModalDialog
 import ru.nyxsed.postscan.uikit.components.SettingRow
 import java.time.LocalDate
 
@@ -102,6 +103,13 @@ fun PreferencesScreenContent(
                         }
                     }
 
+                val launcherExportSavedPhotos =
+                    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                        uri?.let { selectedUri ->
+                            processIntent(PreferencesIntent.ExportSavedPhotos(selectedUri))
+                        }
+                    }
+
                 AccountCard(
                     account = state.account,
                     onLoginClicked = { processIntent(PreferencesIntent.Login) },
@@ -119,6 +127,23 @@ fun PreferencesScreenContent(
                     checked = state.useMihon,
                     onCheckChange = {
                         processIntent(PreferencesIntent.ToggleSetting(SettingKey.USE_MIHON, it))
+                    }
+                )
+                Text(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    text = stringResource(R.string.saved_photos_count, state.savedPhotosCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                BasicButton(
+                    label = stringResource(R.string.export_saved_photos),
+                    onClick = {
+                        launcherExportSavedPhotos.launch("postscan_data.json")
+                    }
+                )
+                BasicButton(
+                    label = stringResource(R.string.clear_saved_photos),
+                    onClick = {
+                        processIntent(PreferencesIntent.ShowClearSavedPhotosDialog)
                     }
                 )
                 BasicButton(
@@ -147,6 +172,13 @@ fun PreferencesScreenContent(
                     }
                 )
             }
+            DeleteModalDialog(
+                title = stringResource(R.string.clear_saved_photos),
+                description = stringResource(R.string.clear_saved_photos_question),
+                showDialog = state.showClearSavedPhotosDialog,
+                onDismiss = { processIntent(PreferencesIntent.DismissClearSavedPhotosDialog) },
+                onConfirmClicked = { processIntent(PreferencesIntent.ClearSavedPhotos) },
+            )
             state.errorLog?.let { entries ->
                 ErrorLogDialog(
                     entries = entries,
@@ -154,7 +186,7 @@ fun PreferencesScreenContent(
                     onClearClicked = { processIntent(PreferencesIntent.ClearErrorLog) },
                 )
             }
-            if (state.isBackupInProgress) {
+            if (state.isFileOperationInProgress) {
                 CenteredLoadingIndicator()
             }
         }

@@ -8,7 +8,6 @@ sealed class ImagePagerIntent {
     object ImageTutorialCompleted : ImagePagerIntent()
     object NavigateBack : ImagePagerIntent()
     class SavePhoto(val pageIndex: Int) : ImagePagerIntent()
-    class CheckLike(val pageIndex: Int) : ImagePagerIntent()
     class FindImage(val link: String, val source: String) :  ImagePagerIntent()
     class OpenPostUri(val content: Content) :  ImagePagerIntent()
 }

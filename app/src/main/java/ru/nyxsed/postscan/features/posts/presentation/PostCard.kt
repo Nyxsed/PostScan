@@ -43,7 +43,6 @@ import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Post
 import ru.nyxsed.postscan.core.domain.models.isSavablePhoto
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
-import ru.nyxsed.postscan.uikit.components.LikeIndicator
 import ru.nyxsed.postscan.uikit.components.MultipleImages
 import ru.nyxsed.postscan.uikit.components.SavePhotoButton
 import ru.nyxsed.postscan.uikit.components.VkButton
@@ -56,7 +55,6 @@ fun PostCard(
     settingUseMihon: Boolean,
     onPostDeleteClicked: (Post) -> Unit,
     onToVkClicked: (Post) -> Unit,
-    isSavingPhotos: Boolean,
     onSavePhotosClicked: (Post) -> Unit,
     onToMihonClicked: (String) -> Unit,
     onTextLongClick: (Post) -> Unit,
@@ -197,7 +195,6 @@ fun PostCard(
                 }
                 if (post.content.any { it.isSavablePhoto }) {
                     SavePhotoButton(
-                        enabled = !isSavingPhotos,
                         tint = MaterialTheme.colorScheme.onSurface,
                         onClick = {
                             onSavePhotosClicked(post)
@@ -208,10 +205,6 @@ fun PostCard(
                     onClick = {
                         onToVkClicked(post)
                     }
-                )
-                LikeIndicator(
-                    isLiked = post.isLiked,
-                    emptyTint = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }

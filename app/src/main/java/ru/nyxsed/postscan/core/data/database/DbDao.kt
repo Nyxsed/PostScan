@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import ru.nyxsed.postscan.core.data.models.entity.GroupEntity
 import ru.nyxsed.postscan.core.data.models.entity.GroupPostCountEntity
 import ru.nyxsed.postscan.core.data.models.entity.PostEntity
+import ru.nyxsed.postscan.core.data.models.entity.SavedPhotoEntity
 
 @Dao
 interface DbDao {
@@ -90,4 +91,21 @@ interface DbDao {
 
     @Query("SELECT * FROM groups where groupId = :groupId")
     suspend fun getGroupById(groupId : Long): GroupEntity?
+
+    // saved photos
+    // -1 означает, что картинка уже сохранена
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSavedPhoto(photo: SavedPhotoEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSavedPhotos(photos: List<SavedPhotoEntity>)
+
+    @Query("SELECT * FROM saved_photos ORDER BY savedAt ASC, ownerId ASC, contentId ASC")
+    suspend fun getSavedPhotosSnapshot(): List<SavedPhotoEntity>
+
+    @Query("SELECT COUNT(*) FROM saved_photos")
+    fun getSavedPhotosCount(): Flow<Int>
+
+    @Query("DELETE FROM saved_photos")
+    suspend fun deleteAllSavedPhotos(): Int
 }

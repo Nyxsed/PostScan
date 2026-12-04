@@ -99,16 +99,6 @@ class VkRepositoryImpl(
         return LikesExecuteMapper.mapResponse(response, targets.size)
     }
 
-    override suspend fun copyPhoto(
-        ownerId: Long,
-        photoId: Long,
-        token: String,
-    ) {
-        val response = apiService.photosCopy(token, ownerId, photoId)
-        response.error?.let { throw VkApiException(it.errorCode, it.errorMsg) }
-        checkNotNull(response.response) { "Empty photos.copy response" }
-    }
-
     override suspend fun getComments(
         ownerId: Long,
         postId: Long,

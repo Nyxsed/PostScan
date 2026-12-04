@@ -13,6 +13,4 @@ data class PostsState(
     val showedTutorial: Boolean = false,
     val isRefreshing: Boolean = false,
     val tasks: BackgroundTasksState = BackgroundTasksState(),
-    // посты (ownerId to postId), фото которых сейчас сохраняются
-    val savingPosts: Set<Pair<Long, Long>> = emptySet(),
 )

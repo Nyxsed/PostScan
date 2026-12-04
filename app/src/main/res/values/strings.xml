@@ -102,8 +102,6 @@
     <string name="invalid_date">There is no such date</string>
     <string name="pick_date">Pick a date</string>
     <string name="mihon_not_found">Mihon (Tachiyomi) is not installed</string>
-    <string name="liked">Liked</string>
-    <string name="not_liked">Not liked</string>
     <string name="delete_liked_posts">Delete liked posts</string>
     <string name="delete_liked_posts_all_question">Check likes on all saved posts and their pictures and delete the posts that have at least one like? This may take a long time.</string>
     <string name="delete_liked_posts_group_question">Check likes on the saved posts of this group and their pictures and delete the posts that have at least one like? This may take a long time.</string>
@@ -131,15 +129,21 @@
     <string name="group_post_count">Saved posts: %1$d</string>
     <string name="filter_groups_hint">Search by name</string>
     <string name="clear_search">Clear search</string>
-    <string name="like_unknown">Like is unknown</string>
     <string name="auto_delete_viewed_posts">Delete viewed posts while scrolling</string>
     <string name="auto_delete_viewed_posts_warning">A post is deleted automatically once you scroll 7 posts past it. It cannot be restored with Undo.\n\nPosts of groups marked to be kept in their settings are not deleted. Nothing is deleted while you scroll too fast.</string>
     <string name="keep_viewed_posts">Keep posts when deleting viewed ones</string>
     <string name="fast_scroll_warning">Too fast: posts are not deleted</string>
     <string name="open_in_vk">Open in VK</string>
-    <string name="save_to_vk_photos">Add to saved photos</string>
-    <string name="photos_saved">Added to saved photos: %1$d</string>
-    <string name="photos_save_failed">Could not save the photo: %1$s</string>
-    <string name="photo_auth_title">Access to photos</string>
-    <string name="photo_auth_success">Access granted. Tap save again</string>
+    <string name="save_to_saved_photos">Add to saved images</string>
+    <string name="saved_photos_added">Image saved</string>
+    <string name="saved_photos_already">Already saved</string>
+    <string name="saved_photos_fail">Could not save the image</string>
+    <string name="saved_photos_count">Saved images: %1$d</string>
+    <string name="export_saved_photos">Export images (JSON)</string>
+    <string name="export_saved_photos_message">Exported images: %1$d</string>
+    <string name="export_saved_photos_fail">Could not export images</string>
+    <string name="clear_saved_photos">Clear saved images</string>
+    <string name="clear_saved_photos_question">Delete all saved images? This cannot be undone.</string>
+    <string name="clear_saved_photos_message">Images deleted: %1$d</string>
+    <string name="clear_saved_photos_fail">Could not clear saved images</string>
 </resources>

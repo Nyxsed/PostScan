@@ -17,15 +17,15 @@ import kotlin.time.TimeSource
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.ImagePagerArgs
 import ru.nyxsed.postscan.core.domain.models.Post
+import ru.nyxsed.postscan.core.domain.models.SavePhotoResult
 import ru.nyxsed.postscan.core.domain.models.SettingKey
-import ru.nyxsed.postscan.core.domain.repository.PhotoTokenStore
+import ru.nyxsed.postscan.core.domain.models.isSavablePhoto
 import ru.nyxsed.postscan.core.domain.usecase.*
 import ru.nyxsed.postscan.core.domain.background.BackgroundTask
 import ru.nyxsed.postscan.core.domain.background.BackgroundTasks
 import ru.nyxsed.postscan.core.domain.background.TaskType
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.core.event.UiEvent.*
-import ru.nyxsed.postscan.core.presentation.savePhotosWithMessage
 import ru.nyxsed.postscan.features.comments.presentation.CommentsScreen
 import ru.nyxsed.postscan.features.imagepager.presentation.ImagePagerScreen
 import ru.nyxsed.postscan.features.login.presentation.LoginScreen
@@ -47,8 +47,7 @@ class PostsViewModel(
     private val getSettingBooleanFlowUseCase: GetSettingBooleanFlowUseCase,
     private val backgroundTasks: BackgroundTasks,
     private val refreshPostLikesUseCase: RefreshPostLikesUseCase,
-    private val savePhotosUseCase: SavePhotosUseCase,
-    private val photoTokenStore: PhotoTokenStore,
+    private val savePhotoUseCase: SavePhotoUseCase,
 ) : ViewModel() {
 
     private companion object {
@@ -195,7 +194,7 @@ class PostsViewModel(
                 }
 
                 is PostsIntent.DeletePost -> deletePost(intent.post)
-                is PostsIntent.SavePhotos -> savePhotos(intent.post)
+                is PostsIntent.SavePhotos -> savePhoto(intent.post)
                 // без snackbar: при прокрутке он появлялся бы на каждом посте
                 is PostsIntent.DeleteViewedPost -> deletePostUseCase(intent.post)
                 PostsIntent.WarnFastScroll -> warnFastScroll()
@@ -226,20 +225,38 @@ class PostsViewModel(
         }
     }
 
-    private suspend fun savePhotos(post: Post) {
-        val key = post.ownerId to post.postId
-        // повторное нажатие создало бы вторые копии
-        if (key in _state.value.savingPosts) return
-        _state.update { it.copy(savingPosts = it.savingPosts + key) }
-        try {
-            if (!isInternetAvailableUseCase()) {
-                _uiEventFlow.emit(ShowToast(getResourceUseCase(R.string.no_internet_connection)))
-            } else {
-                val message = savePhotosWithMessage(post.content, savePhotosUseCase, photoTokenStore, getResourceUseCase)
-                _uiEventFlow.emit(ShowToast(message))
+    /**
+     * Сохраняет картинку в локальную таблицу. Если картинок в посте несколько,
+     * сначала открывает пейджер на первой из них, чтобы можно было выбрать нужную
+     */
+    private suspend fun savePhoto(post: Post) {
+        val photos = post.content.filter { it.isSavablePhoto }
+        when (photos.size) {
+            0 -> return
+            1 -> {
+                val messageId = try {
+                    when (savePhotoUseCase(photos.single())) {
+                        SavePhotoResult.SAVED -> R.string.saved_photos_added
+                        SavePhotoResult.ALREADY_SAVED -> R.string.saved_photos_already
+                        SavePhotoResult.NOT_SAVABLE -> return
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    R.string.saved_photos_fail
+                }
+                _uiEventFlow.emit(ShowToast(getResourceUseCase(messageId)))
             }
-        } finally {
-            _state.update { it.copy(savingPosts = it.savingPosts - key) }
+
+            else -> {
+                val firstPhotoIndex = post.content.indexOfFirst { it.isSavablePhoto }
+                _uiEventFlow.emit(
+                    NavigateTo(
+                        ImagePagerScreen,
+                        ImagePagerArgs(listContent = post.content, index = firstPhotoIndex)
+                    )
+                )
+            }
         }
     }
 

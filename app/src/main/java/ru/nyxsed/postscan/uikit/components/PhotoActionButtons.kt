@@ -26,19 +26,14 @@ fun VkButton(onClick: () -> Unit) {
 
 @Composable
 fun SavePhotoButton(
-    enabled: Boolean,
     tint: Color,
     onClick: () -> Unit,
 ) {
-    IconButton(
-        enabled = enabled,
-        onClick = onClick,
-    ) {
+    IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(R.drawable.ic_save_photo),
-            // пока идёт сохранение, кнопка приглушена
-            tint = if (enabled) tint else tint.copy(alpha = 0.4f),
-            contentDescription = stringResource(R.string.save_to_vk_photos),
+            tint = tint,
+            contentDescription = stringResource(R.string.save_to_saved_photos),
         )
     }
 }

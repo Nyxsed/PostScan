@@ -14,7 +14,7 @@ import ru.nyxsed.postscan.core.domain.usecase.GetSettingStringUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetVkAccountUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsInternetAvailableUseCase
 import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
-import ru.nyxsed.postscan.core.domain.usecase.SavePhotosUseCase
+import ru.nyxsed.postscan.core.domain.usecase.SavePhotoUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingBooleanUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingStringUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetGroupKeepViewedPostsUseCase
@@ -29,7 +29,7 @@ val coreModule = module {
     factory { SetSettingStringUseCase(get()) }
     factory { IsInternetAvailableUseCase(get()) }
     factory { IsTokenValidUseCase(get()) }
-    factory { SavePhotosUseCase(get(), get()) }
+    factory { SavePhotoUseCase(get()) }
     factory { GetVkAccountUseCase(get()) }
     factory { GetAllGroupsUseCase(get()) }
     factory { DeleteGroupUseCase(get()) }
