@@ -2,6 +2,8 @@ package ru.nyxsed.postscan.core.data.mapper
 
 import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import ru.nyxsed.postscan.core.domain.models.SavedPhoto
 import ru.nyxsed.postscan.stubContent
@@ -40,6 +42,25 @@ class SavedPhotosJsonTest {
         assertEquals("small", exported["urlSmall"].asString)
         assertEquals("medium", exported["urlMedium"].asString)
         assertEquals("big", exported["urlBig"].asString)
+    }
+
+    @Test
+    fun `url query characters are not html escaped`() {
+        val url = "https://sun9-87.userapi.com/a.jpg?quality=95&as=32x13&from=bu&cs=160x0"
+        val photo = SavedPhoto(
+            content = stubContent(urlBig = url),
+            savedAt = 1L,
+        )
+
+        val raw = SavedPhotosJson.encode(listOf(photo), exportedAt = 1L)
+
+        assertTrue(raw.contains(url))
+        assertFalse(raw.contains("""\u003d"""))
+        assertFalse(raw.contains("""\u0026"""))
+        // файл остаётся корректным JSON и ссылка читается обратно без изменений
+        val parsed = JsonParser.parseString(raw)
+            .asJsonObject["photos"].asJsonArray[0].asJsonObject["urlBig"].asString
+        assertEquals(url, parsed)
     }
 
     @Test

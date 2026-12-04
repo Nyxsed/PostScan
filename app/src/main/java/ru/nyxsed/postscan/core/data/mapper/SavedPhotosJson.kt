@@ -14,7 +14,12 @@ object SavedPhotosJson {
     private const val VERSION = 1
     private const val APP_NAME = "PostScan"
 
-    private val gson = GsonBuilder().setPrettyPrinting().create()
+    // без HTML-экранирования: иначе Gson пишет & и = в ссылках как \u0026 и \u003d,
+    // и файл выглядит так, будто ссылки битые
+    private val gson = GsonBuilder()
+        .disableHtmlEscaping()
+        .setPrettyPrinting()
+        .create()
 
     fun encode(photos: List<SavedPhoto>, exportedAt: Long): String =
         gson.toJson(
