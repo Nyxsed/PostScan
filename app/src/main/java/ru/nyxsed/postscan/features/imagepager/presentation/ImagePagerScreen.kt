@@ -67,6 +67,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.ImagePagerArgs
+import ru.nyxsed.postscan.core.domain.models.isSavablePhoto
 import ru.nyxsed.postscan.core.event.CollectUiEvent
 import ru.nyxsed.postscan.core.util.Constants.BING_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.IQDB_SEARCH_URL
@@ -74,7 +75,9 @@ import ru.nyxsed.postscan.core.util.Constants.SAUCENAO_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.TINEYE_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.TRACE_SEARCH_URL
 import ru.nyxsed.postscan.core.util.Constants.YANDEX_SEARCH_URL
-import ru.nyxsed.postscan.uikit.components.LikeButton
+import ru.nyxsed.postscan.uikit.components.LikeIndicator
+import ru.nyxsed.postscan.uikit.components.SavePhotoButton
+import ru.nyxsed.postscan.uikit.components.VkButton
 
 /**
  * Экран просмотра контента поста
@@ -382,12 +385,24 @@ fun ImagePagerContent(
                                 .padding(8.dp),
                             horizontalArrangement = Arrangement.End,
                         ) {
-                            LikeButton(
+                            val content = state.contentList[pagerState.currentPage]
+                            if (content.isSavablePhoto) {
+                                SavePhotoButton(
+                                    enabled = pagerState.currentPage !in state.savingPages,
+                                    tint = Color.White,
+                                    onClick = {
+                                        processIntent(ImagePagerIntent.SavePhoto(pagerState.currentPage))
+                                    }
+                                )
+                            }
+                            VkButton(
+                                onClick = {
+                                    processIntent(ImagePagerIntent.OpenPostUri(content))
+                                }
+                            )
+                            LikeIndicator(
                                 isLiked = state.likes[pagerState.currentPage],
                                 emptyTint = Color.White,
-                                onClick = {
-                                    processIntent(ImagePagerIntent.OpenPostUri(state.contentList[pagerState.currentPage]))
-                                }
                             )
                         }
                     }

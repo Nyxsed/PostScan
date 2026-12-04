@@ -132,9 +132,14 @@
     <string name="filter_groups_hint">Search by name</string>
     <string name="clear_search">Clear search</string>
     <string name="like_unknown">Like is unknown</string>
-    <string name="like_open_in_vk">%1$s. Open in VK</string>
     <string name="auto_delete_viewed_posts">Delete viewed posts while scrolling</string>
     <string name="auto_delete_viewed_posts_warning">A post is deleted automatically once you scroll 7 posts past it. It cannot be restored with Undo.\n\nPosts of groups marked to be kept in their settings are not deleted. Nothing is deleted while you scroll too fast.</string>
     <string name="keep_viewed_posts">Keep posts when deleting viewed ones</string>
     <string name="fast_scroll_warning">Too fast: posts are not deleted</string>
+    <string name="open_in_vk">Open in VK</string>
+    <string name="save_to_vk_photos">Add to saved photos</string>
+    <string name="photos_saved">Added to saved photos: %1$d</string>
+    <string name="photos_save_failed">Could not save the photo: %1$s</string>
+    <string name="photo_auth_title">Access to photos</string>
+    <string name="photo_auth_success">Access granted. Tap save again</string>
 </resources>

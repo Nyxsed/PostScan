@@ -10,4 +10,6 @@ data class ImagePagerState(
     val pageIndex : Int = 0,
     // стоит ли лайк, по номерам страниц; нет записи - ещё не известно
     val likes: Map<Int, Boolean> = emptyMap(),
+    // номера страниц, фото которых сейчас сохраняются
+    val savingPages: Set<Int> = emptySet(),
 )

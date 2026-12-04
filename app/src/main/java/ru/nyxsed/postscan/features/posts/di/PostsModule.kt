@@ -33,6 +33,8 @@ val postsModule = module {
             deletePostUseCase = get(),
             backgroundTasks = get(),
             refreshPostLikesUseCase = get(),
+            savePhotosUseCase = get(),
+            photoTokenStore = get(),
         )
     }
 }

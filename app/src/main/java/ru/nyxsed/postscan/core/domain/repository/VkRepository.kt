@@ -18,6 +18,8 @@ interface VkRepository {
     suspend fun getPhotoLikes(photos: List<LikeTarget>, token: String): Map<LikeTarget, Boolean>
     /** Проверяет не больше 25 объектов одним запросом */
     suspend fun areContentsLiked(targets: List<LikeTarget>, token: String): LikesBatch
+    /** Копирует фото в альбом "Сохранённые фотографии" */
+    suspend fun copyPhoto(ownerId: Long, photoId: Long, token: String)
     suspend fun getComments(ownerId: Long, postId: Long, token: String): List<Comment>
     suspend fun wallGetPosts(ownerId: String, offset: Int, token: String): WallGetResponse
     suspend fun groupsGetById(token: String, groupId: String): GroupsGetResponse

@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.BackupResult
 import ru.nyxsed.postscan.core.domain.models.SettingKey
+import ru.nyxsed.postscan.core.domain.repository.PhotoTokenStore
 import ru.nyxsed.postscan.core.domain.usecase.GetResourceUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetSettingBooleanFlowUseCase
 import ru.nyxsed.postscan.core.domain.usecase.GetVkAccountUseCase
@@ -36,6 +37,7 @@ class PreferencesViewModel(
     private val getResourceUseCase: GetResourceUseCase,
     private val getVkAccountUseCase: GetVkAccountUseCase,
     private val errorLog: ErrorLog,
+    private val photoTokenStore: PhotoTokenStore,
 ) : ViewModel() {
 
     private val _uiEventFlow = MutableSharedFlow<UiEvent>(replay = 0, extraBufferCapacity = 1)
@@ -96,6 +98,7 @@ class PreferencesViewModel(
         viewModelScope.launch {
             VKID.instance.logout(object : VKIDLogoutCallback {
                 override fun onSuccess() {
+                    photoTokenStore.clear()
                     viewModelScope.launch {
                         refreshAccount()
                         _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.log_out_message)))

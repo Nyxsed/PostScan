@@ -14,6 +14,10 @@ val imagePagerModule = module {
             getSettingBooleanFlowUseCase = get(),
             setSettingBooleanUseCase = get(),
             checkContentLikeStatusUseCase = get(),
+            savePhotosUseCase = get(),
+            isInternetAvailableUseCase = get(),
+            photoTokenStore = get(),
+            getResourceUseCase = get(),
             contentList = contentList,
             pageIndex = pageIndex,
         )

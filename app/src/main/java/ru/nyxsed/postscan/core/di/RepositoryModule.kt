@@ -5,12 +5,14 @@ import org.koin.dsl.module
 import ru.nyxsed.postscan.core.data.repository.BackupRepositoryImpl
 import ru.nyxsed.postscan.core.data.repository.DataStoreRepositoryImpl
 import ru.nyxsed.postscan.core.data.repository.DbRepositoryImpl
+import ru.nyxsed.postscan.core.data.repository.PhotoTokenStoreImpl
 import ru.nyxsed.postscan.core.data.repository.VkRepositoryImpl
 import ru.nyxsed.postscan.core.data.util.ConnectionCheckerImpl
 import ru.nyxsed.postscan.core.data.util.CustomResourcesProviderImpl
 import ru.nyxsed.postscan.core.domain.repository.BackupRepository
 import ru.nyxsed.postscan.core.domain.repository.DataStoreRepository
 import ru.nyxsed.postscan.core.domain.repository.DbRepository
+import ru.nyxsed.postscan.core.domain.repository.PhotoTokenStore
 import ru.nyxsed.postscan.core.domain.repository.VkRepository
 import ru.nyxsed.postscan.core.domain.util.ConnectionChecker
 import ru.nyxsed.postscan.core.domain.util.CustomResourcesProvider
@@ -26,6 +28,12 @@ val repositoryModule = module {
         VkRepositoryImpl(
             apiService = get(),
             mapper = get(),
+        )
+    }
+
+    single<PhotoTokenStore> {
+        PhotoTokenStoreImpl(
+            context = androidContext(),
         )
     }
 

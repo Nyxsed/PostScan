@@ -41,9 +41,12 @@ import coil3.request.crossfade
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.Post
+import ru.nyxsed.postscan.core.domain.models.isSavablePhoto
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
-import ru.nyxsed.postscan.uikit.components.LikeButton
+import ru.nyxsed.postscan.uikit.components.LikeIndicator
 import ru.nyxsed.postscan.uikit.components.MultipleImages
+import ru.nyxsed.postscan.uikit.components.SavePhotoButton
+import ru.nyxsed.postscan.uikit.components.VkButton
 import ru.nyxsed.postscan.uikit.ui.theme.VkBlue
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -53,6 +56,8 @@ fun PostCard(
     settingUseMihon: Boolean,
     onPostDeleteClicked: (Post) -> Unit,
     onToVkClicked: (Post) -> Unit,
+    isSavingPhotos: Boolean,
+    onSavePhotosClicked: (Post) -> Unit,
     onToMihonClicked: (String) -> Unit,
     onTextLongClick: (Post) -> Unit,
     onImageClicked: (List<Content>, Int) -> Unit,
@@ -190,12 +195,23 @@ fun PostCard(
                         contentDescription = null
                     )
                 }
-                LikeButton(
-                    isLiked = post.isLiked,
-                    emptyTint = MaterialTheme.colorScheme.onSurface,
+                if (post.content.any { it.isSavablePhoto }) {
+                    SavePhotoButton(
+                        enabled = !isSavingPhotos,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        onClick = {
+                            onSavePhotosClicked(post)
+                        }
+                    )
+                }
+                VkButton(
                     onClick = {
                         onToVkClicked(post)
                     }
+                )
+                LikeIndicator(
+                    isLiked = post.isLiked,
+                    emptyTint = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }

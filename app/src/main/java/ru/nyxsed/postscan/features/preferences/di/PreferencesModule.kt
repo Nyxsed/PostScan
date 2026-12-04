@@ -19,6 +19,7 @@ val preferencesModule = module {
             getResourceUseCase = get(),
             getVkAccountUseCase = get(),
             errorLog = get(),
+            photoTokenStore = get(),
         )
     }
 }

@@ -314,6 +314,10 @@ private fun PostsList(
                         onToVkClicked = {
                             processIntent(PostsIntent.OpenUri("${VK_WALL_URL}${item.ownerId}_${item.postId}"))
                         },
+                        isSavingPhotos = (item.ownerId to item.postId) in state.savingPosts,
+                        onSavePhotosClicked = {
+                            processIntent(PostsIntent.SavePhotos(item))
+                        },
                         onToMihonClicked = {
                             processIntent(PostsIntent.OpenMihon(it))
                         },
