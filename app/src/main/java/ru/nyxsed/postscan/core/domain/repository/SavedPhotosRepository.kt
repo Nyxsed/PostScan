@@ -1,9 +1,9 @@
 package ru.nyxsed.postscan.core.domain.repository
 
-import android.net.Uri
 import kotlinx.coroutines.flow.Flow
 import ru.nyxsed.postscan.core.domain.models.Content
 import ru.nyxsed.postscan.core.domain.models.SavedPhoto
+import ru.nyxsed.postscan.core.domain.models.SavedPhotosExportResult
 import ru.nyxsed.postscan.core.domain.models.SavePhotoResult
 
 interface SavedPhotosRepository {
@@ -17,6 +17,11 @@ interface SavedPhotosRepository {
     /** @return сколько записей удалено */
     suspend fun clear(): Int
 
-    /** Записывает все сохранённые картинки в JSON по адресу [uri]. @return сколько записей выгружено */
-    suspend fun export(uri: Uri): Int
+    /**
+     * Пишет все сохранённые картинки в JSON в папку Download и очищает таблицу.
+     * Таблица очищается только после успешной записи файла.
+     *
+     * @return сколько картинок выгружено и итоговое имя файла
+     */
+    suspend fun exportAndClear(fileName: String): SavedPhotosExportResult
 }

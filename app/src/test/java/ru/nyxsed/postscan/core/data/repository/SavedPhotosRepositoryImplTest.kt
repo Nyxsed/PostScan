@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import ru.nyxsed.postscan.core.data.database.DbDao
+import ru.nyxsed.postscan.core.domain.models.SavedPhotosExportResult
 import ru.nyxsed.postscan.core.domain.models.SavePhotoResult
 import ru.nyxsed.postscan.stubContent
 
@@ -36,5 +37,15 @@ class SavedPhotosRepositoryImplTest {
         assertEquals(SavePhotoResult.NOT_SAVABLE, repository.save(stubContent(type = "video")))
         assertEquals(SavePhotoResult.NOT_SAVABLE, repository.save(stubContent(type = "doc")))
         coVerify(exactly = 0) { dbDao.insertSavedPhoto(any()) }
+    }
+
+    @Test
+    fun `an empty table is neither exported nor cleared`() = runTest {
+        coEvery { dbDao.getSavedPhotosSnapshot() } returns emptyList()
+
+        val result = repository.exportAndClear("postscan_data.json")
+
+        assertEquals(SavedPhotosExportResult(count = 0, fileName = ""), result)
+        coVerify(exactly = 0) { dbDao.deleteAllSavedPhotos() }
     }
 }

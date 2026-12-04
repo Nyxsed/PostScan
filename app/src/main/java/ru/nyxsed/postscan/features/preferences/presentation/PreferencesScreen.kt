@@ -2,6 +2,9 @@ package ru.nyxsed.postscan.features.preferences.presentation
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
 import com.composegears.tiamat.compose.navController
 import com.composegears.tiamat.compose.navDestination
@@ -103,12 +108,17 @@ fun PreferencesScreenContent(
                         }
                     }
 
-                val launcherExportSavedPhotos =
-                    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-                        uri?.let { selectedUri ->
-                            processIntent(PreferencesIntent.ExportSavedPhotos(selectedUri))
-                        }
+                // на Android 8-9 запись в общую папку Download требует разрешения
+                val context = LocalContext.current
+                val exportPermissionLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    if (granted) {
+                        processIntent(PreferencesIntent.ExportSavedPhotos)
+                    } else {
+                        processIntent(PreferencesIntent.ShowExportPermissionDenied)
                     }
+                }
 
                 AccountCard(
                     account = state.account,
@@ -136,12 +146,23 @@ fun PreferencesScreenContent(
                 )
                 BasicButton(
                     label = stringResource(R.string.export_saved_photos),
+                    enabled = state.savedPhotosCount > 0,
                     onClick = {
-                        launcherExportSavedPhotos.launch(savedPhotosExportFileName())
+                        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                            ) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            exportPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        } else {
+                            processIntent(PreferencesIntent.ExportSavedPhotos)
+                        }
                     }
                 )
                 BasicButton(
                     label = stringResource(R.string.clear_saved_photos),
+                    enabled = state.savedPhotosCount > 0,
                     onClick = {
                         processIntent(PreferencesIntent.ShowClearSavedPhotosDialog)
                     }

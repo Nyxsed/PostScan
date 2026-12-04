@@ -139,9 +139,11 @@
     <string name="saved_photos_already">Already saved</string>
     <string name="saved_photos_fail">Could not save the image</string>
     <string name="saved_photos_count">Saved images: %1$d</string>
-    <string name="export_saved_photos">Export images (JSON)</string>
-    <string name="export_saved_photos_message">Exported images: %1$d</string>
+    <string name="export_saved_photos">Export to Download (JSON)</string>
+    <string name="export_saved_photos_message">Exported and cleared: %1$d\nDownload/%2$s</string>
     <string name="export_saved_photos_fail">Could not export images</string>
+    <string name="export_saved_photos_permission_denied">Storage access is required to save the file to Download</string>
+    <string name="saved_photos_none">No saved images</string>
     <string name="clear_saved_photos">Clear saved images</string>
     <string name="clear_saved_photos_question">Delete all saved images? This cannot be undone.</string>
     <string name="clear_saved_photos_message">Images deleted: %1$d</string>

@@ -134,9 +134,11 @@
     <string name="saved_photos_already">Уже сохранено</string>
     <string name="saved_photos_fail">Не удалось сохранить картинку</string>
     <string name="saved_photos_count">Сохранено картинок: %1$d</string>
-    <string name="export_saved_photos">Экспорт картинок (JSON)</string>
-    <string name="export_saved_photos_message">Экспортировано картинок: %1$d</string>
+    <string name="export_saved_photos">Экспорт в Download (JSON)</string>
+    <string name="export_saved_photos_message">Экспортировано и очищено: %1$d\nDownload/%2$s</string>
     <string name="export_saved_photos_fail">Не удалось экспортировать картинки</string>
+    <string name="export_saved_photos_permission_denied">Нужен доступ к памяти, чтобы сохранить файл в Download</string>
+    <string name="saved_photos_none">Нет сохранённых картинок</string>
     <string name="clear_saved_photos">Очистить сохранённые картинки</string>
     <string name="clear_saved_photos_question">Удалить все сохранённые картинки? Это действие нельзя отменить.</string>
     <string name="clear_saved_photos_message">Удалено картинок: %1$d</string>

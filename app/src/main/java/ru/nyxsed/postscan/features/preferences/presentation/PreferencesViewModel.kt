@@ -61,7 +61,12 @@ class PreferencesViewModel(
             when (intent) {
                 is PreferencesIntent.ExportDB -> exportDataBaseToFile(intent.uri)
                 is PreferencesIntent.ImportDB -> importDataBaseFromFile(intent.uri)
-                is PreferencesIntent.ExportSavedPhotos -> exportSavedPhotos(intent.uri)
+                PreferencesIntent.ExportSavedPhotos -> exportSavedPhotos()
+                PreferencesIntent.ShowExportPermissionDenied ->
+                    _uiEventFlow.emit(
+                        UiEvent.ShowToast(getResourceUseCase(R.string.export_saved_photos_permission_denied))
+                    )
+
                 PreferencesIntent.ClearSavedPhotos -> clearSavedPhotos()
                 PreferencesIntent.ShowClearSavedPhotosDialog ->
                     _state.update { it.copy(showClearSavedPhotosDialog = true) }
@@ -163,11 +168,16 @@ class PreferencesViewModel(
         }
     }
 
-    private fun exportSavedPhotos(uri: Uri) {
+    private fun exportSavedPhotos() {
         runFileOperation {
             val message = try {
-                val count = exportSavedPhotosUseCase(uri)
-                getResourceUseCase(R.string.export_saved_photos_message).format(count)
+                val result = exportSavedPhotosUseCase(savedPhotosExportFileName())
+                if (result.count == 0) {
+                    getResourceUseCase(R.string.saved_photos_none)
+                } else {
+                    getResourceUseCase(R.string.export_saved_photos_message)
+                        .format(result.count, result.fileName)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
