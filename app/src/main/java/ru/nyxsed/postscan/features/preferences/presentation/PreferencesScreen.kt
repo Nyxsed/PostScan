@@ -137,7 +137,7 @@ fun PreferencesScreenContent(
                 BasicButton(
                     label = stringResource(R.string.export_saved_photos),
                     onClick = {
-                        launcherExportSavedPhotos.launch("postscan_data.json")
+                        launcherExportSavedPhotos.launch(savedPhotosExportFileName())
                     }
                 )
                 BasicButton(
