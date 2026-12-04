@@ -4,7 +4,7 @@ package ru.nyxsed.postscan.features.posts.domain.autodelete
 private const val SPEED_WINDOW_MS = 300L
 
 /** Сколько экранов можно пролистать за это время */
-private const val MAX_SCREENS_PER_WINDOW = 1f
+private const val MAX_SCREENS_PER_WINDOW = 2f
 
 /** Перерыв между шагами, после которого начинается новая прокрутка */
 private const val SCROLL_PAUSE_MS = 200L
