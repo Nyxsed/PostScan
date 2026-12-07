@@ -15,16 +15,14 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.composegears.tiamat.compose.Navigation
 import com.composegears.tiamat.compose.rememberNavController
-import com.vk.id.AccessToken
 import com.vk.id.VKID
-import com.vk.id.refresh.VKIDRefreshTokenCallback
-import com.vk.id.refresh.VKIDRefreshTokenFail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.SettingKey
 import ru.nyxsed.postscan.core.domain.repository.DataStoreRepository
+import ru.nyxsed.postscan.core.domain.util.ConnectionChecker
 import ru.nyxsed.postscan.features.changegroup.presentation.ChangeGroupScreen
 import ru.nyxsed.postscan.features.comments.presentation.CommentsScreen
 import ru.nyxsed.postscan.features.groups.presentation.GroupsScreen
@@ -36,6 +34,8 @@ import ru.nyxsed.postscan.features.preferences.presentation.PreferencesScreen
 import ru.nyxsed.postscan.uikit.ui.theme.PostScanTheme
 
 class MainActivity : ComponentActivity() {
+    private val connectionChecker: ConnectionChecker by inject()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Включаем Edge-to-Edge режим и устанавливаем SplashScreen
         enableEdgeToEdge()
@@ -100,22 +100,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Проверка и обновление токена VK при необходимости
+        // через общий ConnectionChecker: фоновая задача может обновлять токен в это же время
         lifecycleScope.launch {
-            val currentToken = VKID.Companion.instance.accessToken
-            if (currentToken?.token == null) return@launch
-
-            if (currentToken.expireTime <= System.currentTimeMillis()) {
-                VKID.instance.refreshToken(
-                    callback = object : VKIDRefreshTokenCallback {
-                        override fun onSuccess(token: AccessToken) {
-                            // токен обновлен, действий никаких не нужно
-                        }
-
-                        override fun onFail(fail: VKIDRefreshTokenFail) {
-                            Toast.makeText(this@MainActivity, R.string.refresh_token_fail, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                )
+            if (VKID.instance.accessToken == null) return@launch
+            if (!connectionChecker.isTokenValid()) {
+                Toast.makeText(this@MainActivity, R.string.refresh_token_fail, Toast.LENGTH_SHORT).show()
             }
         }
     }

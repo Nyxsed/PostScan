@@ -15,6 +15,7 @@ import ru.nyxsed.postscan.core.domain.models.Post
 import ru.nyxsed.postscan.core.domain.models.VkApiException
 import ru.nyxsed.postscan.core.domain.repository.DbRepository
 import ru.nyxsed.postscan.core.domain.repository.VkRepository
+import ru.nyxsed.postscan.core.domain.util.ConnectionChecker
 import ru.nyxsed.postscan.core.domain.util.ErrorLog
 import ru.nyxsed.postscan.core.domain.util.LikeCheckMarks
 import kotlin.test.assertEquals
@@ -26,7 +27,11 @@ class DeleteLikedPostsUseCaseTest {
     private val dbRepository = mockk<DbRepository>(relaxed = true)
     private val marks = InMemoryMarks()
     private val errorLog = mockk<ErrorLog>(relaxed = true)
-    private val useCase = DeleteLikedPostsUseCase(vkRepository, dbRepository, marks, errorLog)
+    private val connectionChecker = mockk<ConnectionChecker> {
+        coEvery { isTokenValid() } returns true
+        coEvery { renewToken(any()) } returns true
+    }
+    private val useCase = DeleteLikedPostsUseCase(vkRepository, dbRepository, marks, errorLog, connectionChecker)
 
     private class InMemoryMarks : LikeCheckMarks {
         val values = mutableSetOf<String>()
@@ -268,6 +273,30 @@ class DeleteLikedPostsUseCaseTest {
         // пост уже проверен, и второй раз wall.getById не вызывается
         coVerify(exactly = 1) { vkRepository.getPostLikes(any(), any()) }
         assertEquals(LikedCleanupProgress(done = 31, total = 31), progress)
+    }
+
+    @Test
+    fun `should renew a rejected token and repeat the request`() = runTest {
+        val liked = post(1)
+        coEvery { dbRepository.getPosts(0) } returns listOf(liked)
+        coEvery { vkRepository.getPostLikes(any(), any()) } throws
+            VkApiException(5, "access_token has expired") andThen mapOf((-1L to 1L) to true)
+
+        run()
+
+        coVerify(exactly = 1) { connectionChecker.renewToken("token") }
+        coVerify(exactly = 1) { dbRepository.deletePost(liked) }
+    }
+
+    @Test
+    fun `should give up when the renewed token is rejected too`() = runTest {
+        coEvery { dbRepository.getPosts(0) } returns listOf(post(1))
+        coEvery { vkRepository.getPostLikes(any(), any()) } throws VkApiException(5, "authorization failed")
+
+        val error = assertFailsWith<VkApiException> { run() }
+
+        assertEquals(5, error.code)
+        coVerify(exactly = 2) { vkRepository.getPostLikes(any(), any()) }
     }
 
     @Test

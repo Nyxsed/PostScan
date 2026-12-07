@@ -42,5 +42,5 @@ val coreModule = module {
     factory { SetGroupLastFetchDateUseCase(get()) }
     factory { GetResourceUseCase(get()) }
     single { GroupLoadErrors(get()) }
-    factory { DeleteLikedPostsUseCase(get(), get(), get(), get()) }
+    factory { DeleteLikedPostsUseCase(get(), get(), get(), get(), get()) }
 }

@@ -8,6 +8,7 @@ import ru.nyxsed.postscan.core.domain.models.VkApiException
 import ru.nyxsed.postscan.core.domain.models.toLikeTarget
 import ru.nyxsed.postscan.core.domain.repository.DbRepository
 import ru.nyxsed.postscan.core.domain.repository.VkRepository
+import ru.nyxsed.postscan.core.domain.util.ConnectionChecker
 import ru.nyxsed.postscan.core.domain.util.ErrorLog
 import ru.nyxsed.postscan.core.domain.util.LikeCheckMarks
 
@@ -43,6 +44,7 @@ class DeleteLikedPostsUseCase(
     private val dbRepository: DbRepository,
     private val checkMarks: LikeCheckMarks,
     private val errorLog: ErrorLog,
+    private val connectionChecker: ConnectionChecker,
 ) {
     companion object {
         const val POSTS_PER_REQUEST = 100
@@ -56,10 +58,10 @@ class DeleteLikedPostsUseCase(
         const val CALLS_PER_EXECUTE = 25
 
         /** Пауза перед execute: в нём до [CALLS_PER_EXECUTE] вызовов likes.isLiked */
-        const val EXECUTE_PAUSE_MS = 2_000L
+        const val EXECUTE_PAUSE_MS = 5_000L
 
         /** Пауза перед остальными запросами проверки */
-        const val REQUEST_PAUSE_MS = 1_000L
+        const val REQUEST_PAUSE_MS = 2_000L
 
         // ошибка вызова внутри пачки, а не самого execute
         private const val BATCH_METHOD = "execute/likes.isLiked"
@@ -68,6 +70,8 @@ class DeleteLikedPostsUseCase(
         private val RETRY_DELAYS = listOf(1_000L, 3_000L, 10_000L)
 
         const val TOO_MANY_REQUESTS = 6
+
+        private const val AUTH_ERROR = 5
 
         /** Исчерпано количество вызовов метода. На другие методы это не распространяется */
         const val RATE_LIMIT = 29
@@ -321,14 +325,25 @@ class DeleteLikedPostsUseCase(
             report(progress.copy(done = progress.done + 1, unchecked = progress.unchecked + unchecked))
         }
 
-        /** Запрос после паузы и с повторами, если VK всё же ответил, что запросы слишком частые */
+        /**
+         * Запрос после паузы и с повторами, если VK всё же ответил, что запросы слишком частые.
+         * Проверка одной группы может идти дольше жизни токена, поэтому он обновляется перед запросами
+         */
         private suspend fun <T> request(method: String, pause: Long, block: suspend () -> T): T {
             var attempt = 0
+            var isRenewed = false
             while (true) {
                 delay(pause)
+                // неудачу покажет сам запрос: без сети это не ошибка входа
+                connectionChecker.isTokenValid()
+                val token = vkRepository.getAccessToken()
                 try {
                     return block()
                 } catch (e: VkApiException) {
+                    if (e.code == AUTH_ERROR && !isRenewed && connectionChecker.renewToken(token)) {
+                        isRenewed = true
+                        continue
+                    }
                     if (e.code != TOO_MANY_REQUESTS || attempt == RETRY_DELAYS.size) {
                         throw VkApiException(e.code, e.message.orEmpty(), method)
                     }
