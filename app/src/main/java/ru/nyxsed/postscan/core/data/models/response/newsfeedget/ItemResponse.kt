@@ -10,6 +10,8 @@ data class ItemResponse(
     val date: Long,
     @SerializedName("id")
     val id: Long,
+    @SerializedName("likes")
+    val likes: LikesResponse,
     @SerializedName("owner_id")
     val ownerId: Long,
     @SerializedName("post_id")

@@ -30,7 +30,7 @@ fun GroupsScreenBar(
         ),
         title = {
             Text(
-                text = "Groups",
+                text = stringResource(R.string.groups_title),
                 color = MaterialTheme.colorScheme.onSurface
             )
         },

@@ -16,6 +16,8 @@ val changeGroupModule = module {
             setGroupLastFetchDateUseCase = get(),
             setGroupKeepViewedPostsUseCase = get(),
             backgroundTasks = get(),
+            getSettingBooleanFlowUseCase = get(),
+            isTokenValidUseCase = get(),
             getPostCountsUseCase = get(),
         )
     }

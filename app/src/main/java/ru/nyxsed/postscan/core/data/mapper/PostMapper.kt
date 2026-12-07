@@ -15,6 +15,7 @@ object PostMapper {
             publicationDate = publicationDate,
             contentText = contentText,
             content = contentList,
+            isLiked = isLiked,
             haveReposts = haveReposts
         )
     }
@@ -28,6 +29,7 @@ object PostMapper {
             publicationDate = publicationDate,
             contentText = contentText,
             content = contentList,
+            isLiked = isLiked,
             haveReposts = haveReposts
         )
     }

@@ -10,7 +10,7 @@ import ru.nyxsed.postscan.features.pickgroup.presentation.PickGroupViewModel
 
 val pickGroupModule = module {
     factory { GetUserGroupsUseCase(get()) }
-    factory { SearchGroupsUseCase(get(), get()) }
+    factory { SearchGroupsUseCase(get()) }
     factory { AddGroupUseCase(get()) }
 
     viewModel {(mode : PickGroupMode) ->

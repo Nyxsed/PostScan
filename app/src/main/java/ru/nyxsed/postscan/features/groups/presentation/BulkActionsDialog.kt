@@ -1,12 +1,11 @@
 package ru.nyxsed.postscan.features.groups.presentation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,8 +23,9 @@ import androidx.compose.ui.window.Dialog
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.util.Constants.isValidDate
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
-import ru.nyxsed.postscan.uikit.components.BasicButton
 import ru.nyxsed.postscan.uikit.components.DatePickerTextField
+import ru.nyxsed.postscan.uikit.components.SettingsActionRow
+import ru.nyxsed.postscan.uikit.components.SettingsDivider
 
 /** Окно действий сразу над всеми группами */
 @Composable
@@ -33,6 +33,9 @@ fun BulkActionsDialog(
     showDialog: Boolean,
     hasGroups: Boolean,
     isLoading: Boolean,
+    showDeleteLiked: Boolean,
+    isDeletingLiked: Boolean,
+    onDeleteLikedClicked: () -> Unit,
     onDismiss: () -> Unit,
     onSetDateClicked: (String) -> Unit,
     onDownloadClicked: () -> Unit,
@@ -45,48 +48,65 @@ fun BulkActionsDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
+                    .padding(vertical = 16.dp)
             ) {
                 Text(
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     text = stringResource(R.string.bulk_actions),
                     style = MaterialTheme.typography.titleMedium
                 )
-                DatePickerTextField(
-                    label = stringResource(R.string.last_fetch_date),
-                    selectedDate = date,
-                    onDateSelected = { date = it }
-                )
-                BasicButton(
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    DatePickerTextField(
+                        label = stringResource(R.string.last_fetch_date),
+                        selectedDate = date,
+                        onDateSelected = { date = it }
+                    )
+                }
+                SettingsActionRow(
                     label = stringResource(R.string.set_date_for_all_groups),
                     enabled = hasGroups && !isLoading && date.isValidDate(),
                     onClick = { onSetDateClicked(date) }
                 )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                BasicButton(
+                SettingsDivider()
+                SettingsActionRow(
                     label = stringResource(R.string.download_all_groups),
                     enabled = hasGroups && !isLoading,
                     onClick = onDownloadClicked
                 )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                BasicButton(
+                SettingsDivider()
+                if (showDeleteLiked) {
+                    SettingsActionRow(
+                        label = stringResource(R.string.delete_liked_posts),
+                        destructive = true,
+                        enabled = !isLoading && !isDeletingLiked,
+                        onClick = onDeleteLikedClicked
+                    )
+                    SettingsDivider()
+                }
+                SettingsActionRow(
                     label = stringResource(R.string.delete_all_posts),
+                    destructive = true,
                     enabled = !isLoading,
                     onClick = onDeletePostsClicked
                 )
-                BasicButton(
+                SettingsDivider()
+                SettingsActionRow(
                     label = stringResource(R.string.delete_all_groups),
+                    destructive = true,
                     enabled = hasGroups && !isLoading,
                     onClick = onDeleteGroupsClicked
                 )
                 TextButton(
-                    modifier = Modifier.align(Alignment.End),
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(horizontal = 8.dp),
                     onClick = onDismiss
                 ) {
                     Text(stringResource(R.string.close))

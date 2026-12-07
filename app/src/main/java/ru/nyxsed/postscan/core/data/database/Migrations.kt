@@ -52,20 +52,28 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 }
 
 /**
- * Лайки больше не анализируются, поэтому из постов убирается колонка `isLiked`.
- * SQLite не умеет удалять колонку, поэтому таблица пересоздаётся с переносом данных.
+ * В версии 4 колонка `isLiked` уже есть, поэтому переход сразу на 6 ничего не меняет.
+ * Отдельная миграция нужна, чтобы базы версии 4 обновились без потери постов.
  */
-val MIGRATION_4_5 = object : Migration(4, 5) {
+val MIGRATION_4_6 = object : Migration(4, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) = Unit
+}
+
+/**
+ * В версии 5 лайки не анализировались и колонки `isLiked` не было.
+ * Возвращаем её, отметки при этом сбрасываются и обновятся из VK.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `posts_new` (`postId` INTEGER NOT NULL, `ownerId` INTEGER NOT NULL, " +
                 "`ownerName` TEXT NOT NULL, `ownerImageUrl` TEXT NOT NULL, `publicationDate` INTEGER NOT NULL, " +
-                "`contentText` TEXT NOT NULL, `content` TEXT NOT NULL, `haveReposts` INTEGER NOT NULL, " +
-                "PRIMARY KEY(`ownerId`, `postId`))"
+                "`contentText` TEXT NOT NULL, `content` TEXT NOT NULL, `isLiked` INTEGER NOT NULL, " +
+                "`haveReposts` INTEGER NOT NULL, PRIMARY KEY(`ownerId`, `postId`))"
         )
         db.execSQL(
-            "INSERT INTO `posts_new` (postId, ownerId, ownerName, ownerImageUrl, publicationDate, contentText, content, haveReposts) " +
-                "SELECT postId, ownerId, ownerName, ownerImageUrl, publicationDate, contentText, content, haveReposts FROM `posts`"
+            "INSERT INTO `posts_new` (postId, ownerId, ownerName, ownerImageUrl, publicationDate, contentText, content, isLiked, haveReposts) " +
+                "SELECT postId, ownerId, ownerName, ownerImageUrl, publicationDate, contentText, content, 0, haveReposts FROM `posts`"
         )
         db.execSQL("DROP TABLE `posts`")
         db.execSQL("ALTER TABLE `posts_new` RENAME TO `posts`")

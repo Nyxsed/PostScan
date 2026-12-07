@@ -35,6 +35,7 @@ import com.composegears.tiamat.compose.navController
 import com.composegears.tiamat.compose.navDestination
 import org.koin.androidx.compose.koinViewModel
 import ru.nyxsed.postscan.R
+import ru.nyxsed.postscan.core.domain.background.TaskType
 import ru.nyxsed.postscan.core.domain.models.PickGroupMode
 import ru.nyxsed.postscan.core.event.CollectUiEvent
 import ru.nyxsed.postscan.uikit.components.AddModalDialog
@@ -251,6 +252,12 @@ fun GroupScreenContent(
                 showDialog = state.showBulkDialog,
                 hasGroups = state.groups.isNotEmpty(),
                 isLoading = state.tasks.isActive,
+                showDeleteLiked = state.canDeleteLiked,
+                isDeletingLiked = state.tasks.isPending(TaskType.CLEAN_LIKED),
+                onDeleteLikedClicked = {
+                    processIntent(GroupsIntent.ToggleBulkDialog)
+                    processIntent(GroupsIntent.ToggleLikedCleanupDialog)
+                },
                 onDismiss = {
                     processIntent(GroupsIntent.ToggleBulkDialog)
                 },
@@ -280,6 +287,17 @@ fun GroupScreenContent(
                 },
                 onConfirmClicked = {
                     processIntent(GroupsIntent.DeleteAllGroups)
+                }
+            )
+            DeleteModalDialog(
+                title = stringResource(R.string.delete_liked_posts),
+                description = stringResource(R.string.delete_liked_posts_all_question),
+                showDialog = state.showLikedCleanupDialog,
+                onDismiss = {
+                    processIntent(GroupsIntent.ToggleLikedCleanupDialog)
+                },
+                onConfirmClicked = {
+                    processIntent(GroupsIntent.DeleteLikedPosts)
                 }
             )
             DownloadModalDialog(

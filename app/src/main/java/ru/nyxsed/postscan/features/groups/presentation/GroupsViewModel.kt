@@ -67,6 +67,13 @@ class GroupsViewModel(
             }
         }
         viewModelScope.launch {
+            getSettingBooleanFlowUseCase(SettingKey.NOT_LOAD_LIKED_POSTS)
+                .distinctUntilChanged()
+                .collect { setting ->
+                    _state.update { it.copy(canDeleteLiked = setting) }
+                }
+        }
+        viewModelScope.launch {
             backgroundTasks.state.collect { tasks ->
                 _state.update { it.copy(tasks = tasks) }
             }
@@ -112,6 +119,8 @@ class GroupsViewModel(
                 GroupsIntent.ToggleDeleteAllGroupsDialog -> toggleDeleteAllGroupsDialog()
                 GroupsIntent.DeleteAllGroups -> deleteAllGroups()
                 is GroupsIntent.SetAllLastFetchDate -> setAllLastFetchDate(intent.date)
+                GroupsIntent.ToggleLikedCleanupDialog -> toggleLikedCleanupDialog()
+                GroupsIntent.DeleteLikedPosts -> deleteLikedPosts()
                 GroupsIntent.CancelTasks -> backgroundTasks.cancel()
                 GroupsIntent.DismissTaskResult -> backgroundTasks.dismissResult()
                 is GroupsIntent.ChangeFilterQuery -> Unit
@@ -119,13 +128,13 @@ class GroupsViewModel(
         }
     }
 
-    private fun deleteGroupWithPosts() {
-        viewModelScope.launch {
-            deleteGroupUseCase(_state.value.groupToDelete!!)
-            deleteGroupPostsUseCase(_state.value.groupToDelete!!)
-            groupLoadErrors.clear(_state.value.groupToDelete!!.groupId)
-            toggleDeleteDialog()
-        }
+    private suspend fun deleteGroupWithPosts() {
+        // окно закрывается до удаления: повторное нажатие не найдёт группу и ничего не сделает
+        val group = _state.value.groupToDelete ?: return
+        toggleDeleteDialog()
+        deleteGroupUseCase(group)
+        deleteGroupPostsUseCase(group)
+        groupLoadErrors.clear(group.groupId)
     }
 
     private fun navigateToPickScreen(param: PickGroupMode) {
@@ -172,23 +181,38 @@ class GroupsViewModel(
         _state.update { it.copy(showDeleteAllDialog = !it.showDeleteAllDialog) }
     }
 
-    private fun deleteAllPosts() {
-        viewModelScope.launch {
-            deleteAllPostsUseCase()
-            toggleDeleteAllDialog()
+    private suspend fun deleteAllPosts() {
+        if (!_state.value.showDeleteAllDialog) return
+        toggleDeleteAllDialog()
+        deleteAllPostsUseCase()
+    }
+
+    private fun toggleLikedCleanupDialog() {
+        _state.update { it.copy(showLikedCleanupDialog = !it.showLikedCleanupDialog) }
+    }
+
+    private suspend fun deleteLikedPosts() {
+        toggleLikedCleanupDialog()
+        if (!isInternetAvailableUseCase()) {
+            _uiEventFlow.emit(UiEvent.ShowToast(getResourceUseCase(R.string.no_internet_connection)))
+            return
         }
+        if (!isTokenValidUseCase()) {
+            _uiEventFlow.emit(UiEvent.NavigateTo(LoginScreen))
+            return
+        }
+        backgroundTasks.enqueue(BackgroundTask(TaskType.CLEAN_LIKED))
     }
 
     private fun toggleDeleteAllGroupsDialog() {
         _state.update { it.copy(showDeleteAllGroupsDialog = !it.showDeleteAllGroupsDialog) }
     }
 
-    private fun deleteAllGroups() {
-        viewModelScope.launch {
-            deleteAllGroupsUseCase()
-            groupLoadErrors.clearAll()
-            toggleDeleteAllGroupsDialog()
-        }
+    private suspend fun deleteAllGroups() {
+        if (!_state.value.showDeleteAllGroupsDialog) return
+        toggleDeleteAllGroupsDialog()
+        deleteAllGroupsUseCase()
+        groupLoadErrors.clearAll()
     }
 
     private suspend fun setAllLastFetchDate(date: String) {

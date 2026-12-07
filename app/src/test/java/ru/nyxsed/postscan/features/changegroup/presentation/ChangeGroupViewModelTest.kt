@@ -55,6 +55,10 @@ class ChangeGroupViewModelTest {
             backgroundTasks = mockk(relaxed = true) {
                 every { state } returns flowOf(BackgroundTasksState())
             },
+            getSettingBooleanFlowUseCase = mockk {
+                every { this@mockk.invoke(any()) } returns flowOf(false)
+            },
+            isTokenValidUseCase = mockk(),
             getPostCountsUseCase = mockk {
                 every { this@mockk.invoke() } returns flowOf(mapOf(group.groupId to 3))
             }

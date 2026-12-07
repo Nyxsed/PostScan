@@ -12,6 +12,8 @@ sealed class GroupsIntent {
     object ToggleDeleteAllDialog : GroupsIntent()
     object ToggleDeleteAllGroupsDialog : GroupsIntent()
     object ToggleBulkDialog : GroupsIntent()
+    object ToggleLikedCleanupDialog : GroupsIntent()
+    object DeleteLikedPosts : GroupsIntent()
     object CancelTasks : GroupsIntent()
     object DismissTaskResult : GroupsIntent()
     object DeleteAllGroups : GroupsIntent()
