@@ -1,22 +1,23 @@
 package ru.nyxsed.postscan.core.presentation
 
-import android.app.AlertDialog
-import android.content.Intent
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.composegears.tiamat.compose.Navigation
 import com.composegears.tiamat.compose.rememberNavController
 import com.vk.id.VKID
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import ru.nyxsed.postscan.R
@@ -35,6 +36,11 @@ import ru.nyxsed.postscan.uikit.ui.theme.PostScanTheme
 
 class MainActivity : ComponentActivity() {
     private val connectionChecker: ConnectionChecker by inject()
+    private val datastore: DataStoreRepository by inject()
+
+    // при отказе приложение работает без уведомлений
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Включаем Edge-to-Edge режим и устанавливаем SplashScreen
@@ -42,35 +48,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Проверяем разрешение на уведомления и показываем диалог, если нужно
-        val datastore: DataStoreRepository by inject()
-        lifecycleScope.launch {
-            val isNotificationPermissionRequested =
-                datastore.getBoolean(SettingKey.NOTIFICATION_PERMISSION_REQUESTED)
-
-            if (!isNotificationPermissionRequested && !NotificationManagerCompat.from(this@MainActivity)
-                    .areNotificationsEnabled()
-            ) {
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle(getString(R.string.notification_permission))
-                    .setMessage(getString(R.string.notification_permission_desc))
-                    .setPositiveButton(getString(R.string.notification_permission_desc_settings)) { _, _ ->
-                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                        startActivity(intent)
-
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            datastore.setBoolean(SettingKey.NOTIFICATION_PERMISSION_REQUESTED, true)
-                        }
-                    }
-                    .setNegativeButton(getString(R.string.notification_permission_desc_cancel)) { _, _ ->
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            datastore.setBoolean(SettingKey.NOTIFICATION_PERMISSION_REQUESTED, true)
-                        }
-                    }
-                    .show()
-            }
-        }
+        requestNotificationPermission()
 
         // Инициализация Compose UI и навигации
         setContent {
@@ -93,6 +71,25 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize()
                 )
                 LoginRedirect(navController)
+            }
+        }
+    }
+
+    /**
+     * Один раз запрашивает разрешение на уведомления системным диалогом (Android 13+),
+     * после подсказок первого запуска, чтобы диалог их не перекрывал
+     */
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        lifecycleScope.launch {
+            if (datastore.getBoolean(SettingKey.NOTIFICATION_PERMISSION_REQUESTED)) return@launch
+            // запрос только на видимом экране: свёрнутое приложение подождёт возвращения
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                datastore.getBooleanFlow(SettingKey.SHOWED_TUTORIAL_POSTS).first { it }
+                if (!datastore.getBoolean(SettingKey.NOTIFICATION_PERMISSION_REQUESTED)) {
+                    datastore.setBoolean(SettingKey.NOTIFICATION_PERMISSION_REQUESTED, true)
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         }
     }

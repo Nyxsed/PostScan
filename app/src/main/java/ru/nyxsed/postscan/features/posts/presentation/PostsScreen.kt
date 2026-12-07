@@ -455,7 +455,7 @@ private fun EmptyPosts(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = stringResource(R.string.no_data_found),
+            text = stringResource(R.string.no_posts_title),
             fontSize = 24.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

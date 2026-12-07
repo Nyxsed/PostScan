@@ -151,7 +151,7 @@ fun GroupScreenContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(R.string.no_data_found),
+                            text = stringResource(R.string.no_groups_title),
                             fontSize = 24.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

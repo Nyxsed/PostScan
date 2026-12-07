@@ -8,7 +8,7 @@
     <string name="group_name">Имя группы</string>
     <string name="last_fetch_date">Дата последней загрузки постов</string>
     <string name="undo">Отмена</string>
-    <string name="post_deleted">Пост удален</string>
+    <string name="post_deleted">Пост удалён</string>
     <string name="no_internet_connection">Нет соединения</string>
     <string name="loading_posts">Загрузка постов</string>
     <string name="loading_progress">Прогресс загрузки</string>
@@ -34,10 +34,6 @@
     <string name="log_out_message">Вы успешно вышли из VK</string>
     <string name="delete_all_posts">Удалить все посты</string>
     <string name="delete_all_posts_dialog_question">Вы хотите удалить все посты?</string>
-    <string name="notification_permission">Разрешение на уведомления</string>
-    <string name="notification_permission_desc">Для получения уведомлений включите их в настройках приложения.</string>
-    <string name="notification_permission_desc_settings">Открыть настройки</string>
-    <string name="notification_permission_desc_cancel">Отменить</string>
     <string name="import_db">Импортировать БД</string>
     <string name="export_db">Экспортировать БД</string>
     <string name="import_db_message">БД успешно импортирована</string>
@@ -46,7 +42,7 @@
     <string name="import_db_invalid_file">Файл не является резервной копией PostScan или повреждён. Данные не изменены</string>
     <string name="import_db_fail">Не удалось импортировать БД. Данные не изменены</string>
     <string name="refresh_token_fail">Ошибка обновления токена</string>
-    <string name="groups_not_found">Группы не найдены. Пожалуйста добавьте группы перед работой</string>
+    <string name="groups_not_found">Группы не найдены. Пожалуйста, добавьте группы перед работой</string>
     <string name="show_tutorial">Показать подсказки</string>
     <string name="error_log">Журнал ошибок</string>
     <string name="error_log_empty">Ошибок пока не было</string>
@@ -61,10 +57,12 @@
     <string name="tutorial_add_group">Добавь группу</string>
     <string name="tutorial_add_group_desc">Добавь группу из своих подписок или по имени</string>
     <string name="tutorial_search_image">Поиск по картинке</string>
-    <string name="tutorial_search_image_desc">Поиск оригинала картинки или ее наименования на популярных поисковых ресурсах</string>
+    <string name="tutorial_search_image_desc">Поиск оригинала картинки или её наименования на популярных поисковых ресурсах</string>
     <string name="tutorial_sort_desc">Отсортируй посты по дате</string>
     <string name="back">Назад</string>
     <string name="tutorial_sort">Сортировка</string>
+    <string name="no_posts_title">Постов пока нет</string>
+    <string name="no_groups_title">Групп пока нет</string>
     <string name="tab_all">Все</string>
     <string name="no_posts_hint">Потяните вниз, чтобы загрузить новые посты</string>
     <string name="no_groups_hint">Добавьте группы, чтобы загружать посты</string>
