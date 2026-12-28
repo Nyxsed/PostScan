@@ -11,9 +11,9 @@ class SearchGroupsUseCase(
         val byId = vkRepository.groupsGetById(token = token, groupId = searchQuery)
         val search = vkRepository.groupsSearch(token = token, searchQuery = searchQuery)
 
-        // достаточно, чтобы ответил хотя бы один из запросов
+        // достаточно, чтобы ответило хотя бы одно из двух
         if (byId.error != null && search.error != null) {
-            throw Exception("${byId.error} || ${search.error}")
+            throw IllegalStateException(byId.error)
         }
 
         return (byId.groups + search.groups).distinct()

@@ -5,7 +5,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +27,7 @@ import kotlin.collections.map
 
 class DbRepositoryImpl(
     private val dbDao: DbDao,
+    private val scope: CoroutineScope,
 ) : DbRepository {
 
     private companion object {
@@ -36,8 +36,6 @@ class DbRepositoryImpl(
         // максимум постов, одновременно удерживаемых в памяти
         const val MAX_SIZE = 200
     }
-
-    val scope = CoroutineScope(Dispatchers.Default)
 
     // posts
     override fun getPagedPosts(groupId: Long, ascending: Boolean): Flow<PagingData<Post>> =
@@ -93,7 +91,7 @@ class DbRepositoryImpl(
             }
             .stateIn(
                 scope = scope,
-                started = SharingStarted.Eagerly,
+                started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = listOf()
             )
 

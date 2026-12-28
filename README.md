@@ -49,8 +49,8 @@
 ## ⚙️ Сборка
 Если вы хотите собрать свой .apk файл:
 - Создайте приложение в сервисе VK ID - укажите название пакета ru.nyxsed.postscan и сгенерируйте хэш
-- в файле `PostScan\build.gradle.kts` укажите параметры приложения `vkidRedirectScheme` и `vkidClientId`
-- Добавьте в файл `local.properties` секретный ключ приложения VK ID `VKID_CLIENT_SECRET=`
+- в корневом `build.gradle.kts` укажите идентификатор и схему редиректа приложения VK ID (`vkidClientId`, `vkidRedirectScheme`)
+- Добавьте в файл `local.properties` секретный ключ приложения VK ID `VKID_CLIENT_SECRET=` (также можно передать через `-PVKID_CLIENT_SECRET=...` или переменную окружения)
 
 ## 📄 Лицензия
 Проект распространяется под лицензией MIT. Подробнее см. в [LICENSE](LICENSE).

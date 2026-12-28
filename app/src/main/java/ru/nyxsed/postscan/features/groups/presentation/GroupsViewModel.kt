@@ -28,6 +28,7 @@ import ru.nyxsed.postscan.core.domain.usecase.IsTokenValidUseCase
 import ru.nyxsed.postscan.core.domain.usecase.SetSettingBooleanUseCase
 import ru.nyxsed.postscan.core.domain.util.GroupLoadErrors
 import ru.nyxsed.postscan.core.event.UiEvent
+import ru.nyxsed.postscan.core.util.Constants.toDateEndLong
 import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.features.changegroup.presentation.ChangeGroupScreen
 import ru.nyxsed.postscan.features.groups.domain.usecase.DeleteAllGroupsUseCase
@@ -227,7 +228,7 @@ class GroupsViewModel(
                 type = TaskType.LOAD_PERIOD,
                 startDate = startDate.toDateLong(),
                 // конечная дата включается целиком
-                endDate = endDate.toDateLong() + 86399000,
+                endDate = endDate.toDateEndLong(),
             )
         )
     }

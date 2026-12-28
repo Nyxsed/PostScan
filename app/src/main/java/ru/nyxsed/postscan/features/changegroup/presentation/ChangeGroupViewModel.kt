@@ -27,6 +27,7 @@ import ru.nyxsed.postscan.core.domain.usecase.SetGroupNameUseCase
 import ru.nyxsed.postscan.core.event.UiEvent
 import ru.nyxsed.postscan.core.util.Constants.VK_URL
 import ru.nyxsed.postscan.core.util.Constants.isValidDate
+import ru.nyxsed.postscan.core.util.Constants.toDateEndLong
 import ru.nyxsed.postscan.core.util.Constants.toDateLong
 import ru.nyxsed.postscan.core.util.Constants.toStringDate
 import ru.nyxsed.postscan.features.login.presentation.LoginScreen
@@ -141,7 +142,7 @@ class ChangeGroupViewModel(
                 groupId = group.groupId,
                 startDate = startDate.toDateLong(),
                 // конечная дата включается целиком
-                endDate = endDate.toDateLong() + 86399000,
+                endDate = endDate.toDateEndLong(),
             )
         )
     }

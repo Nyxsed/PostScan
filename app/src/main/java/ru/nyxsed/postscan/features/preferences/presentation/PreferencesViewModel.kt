@@ -8,6 +8,7 @@ import com.vk.id.VKID
 import com.vk.id.logout.VKIDLogoutCallback
 import com.vk.id.logout.VKIDLogoutFail
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.BackupResult
 import ru.nyxsed.postscan.core.domain.models.SettingKey
@@ -79,10 +81,13 @@ class PreferencesViewModel(
                 PreferencesIntent.RefreshAccount -> refreshAccount()
                 PreferencesIntent.NavigateBack -> _uiEventFlow.emit(UiEvent.NavigateBack())
                 PreferencesIntent.ResetTutorial -> resetTutorials()
-                PreferencesIntent.ShowErrorLog -> _state.update { it.copy(errorLog = errorLog.read()) }
+                PreferencesIntent.ShowErrorLog -> {
+                    val entries = withContext(Dispatchers.IO) { errorLog.read() }
+                    _state.update { it.copy(errorLog = entries) }
+                }
                 PreferencesIntent.HideErrorLog -> _state.update { it.copy(errorLog = null) }
                 PreferencesIntent.ClearErrorLog -> {
-                    errorLog.clear()
+                    withContext(Dispatchers.IO) { errorLog.clear() }
                     _state.update { it.copy(errorLog = emptyList()) }
                 }
 

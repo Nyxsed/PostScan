@@ -40,6 +40,7 @@ class VkRepositoryImpl(
         val response = apiService.groupsGet(
             token = token,
         )
+        response.error?.let { throw VkApiException(it.errorCode, it.errorMsg) }
         return mapper.mapGroupsGetResponseToGroups(response)
     }
 

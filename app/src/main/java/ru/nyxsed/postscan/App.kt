@@ -31,7 +31,7 @@ class App : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         VKID.init(this)
-        VKID.instance.setLocale(Locale("ru"))
+        VKID.instance.setLocale(Locale.getDefault())
 
         startKoin {
             androidContext(this@App)

@@ -60,7 +60,6 @@ vkid = { group = "com.vk.id", name = "vkid", version.ref = "vkid" }
 vkid-onetap-compose = { group = "com.vk.id", name = "onetap-compose", version.ref = "vkid" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
-firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 intro-showcase = { group = "com.canopas.intro-showcase-view", name = "introshowcaseview", version.ref = "introShowcase" }
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }

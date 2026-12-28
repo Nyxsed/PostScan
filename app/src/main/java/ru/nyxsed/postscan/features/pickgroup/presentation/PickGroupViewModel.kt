@@ -1,7 +1,9 @@
 package ru.nyxsed.postscan.features.pickgroup.presentation
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -56,8 +58,14 @@ class PickGroupViewModel(
 
         if (_state.value.mode == PickGroupMode.USER) {
             viewModelScope.launch {
-                getUserGroupsUseCase().collect { groups ->
-                    _state.update { it.copy(fetchedGroups = groups) }
+                try {
+                    getUserGroupsUseCase().collect { groups ->
+                        _state.update { it.copy(fetchedGroups = groups) }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _uiEventFlow.emit(UiEvent.ShowToast(errorMessage(e, R.string.groups_load_failed)))
                 }
             }
         }
@@ -99,13 +107,19 @@ class PickGroupViewModel(
             try {
                 val foundGroups = searchGroupsUseCase(searchQuery).distinctBy { it.groupId }
                 _state.update { it.copy(fetchedGroups = foundGroups) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiEventFlow.emit(UiEvent.ShowToast(e.message!!))
+                _uiEventFlow.emit(UiEvent.ShowToast(errorMessage(e, R.string.groups_load_failed)))
+            } finally {
+                // даже при отмене экран не должен остаться в состоянии загрузки
+                _state.update { it.copy(mode = PickGroupMode.SEARCH) }
             }
-
-            _state.update { it.copy(mode = PickGroupMode.SEARCH) }
         }
     }
+
+    private suspend fun errorMessage(error: Exception, @StringRes fallbackRes: Int): String =
+        error.message?.takeIf { it.isNotBlank() } ?: getResourceUseCase(fallbackRes)
 
     fun toggleDeleteDialog(group: Group? = null) {
         _state.update {
@@ -117,8 +131,9 @@ class PickGroupViewModel(
     }
 
     private suspend fun deleteGroupWithPosts() {
-        deleteGroupUseCase(_state.value.groupToDelete!!)
-        deleteGroupPostsUseCase(_state.value.groupToDelete!!)
+        val group = _state.value.groupToDelete ?: return
+        deleteGroupUseCase(group)
+        deleteGroupPostsUseCase(group)
         toggleDeleteDialog()
     }
 }

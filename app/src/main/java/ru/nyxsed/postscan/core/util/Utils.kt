@@ -1,11 +1,15 @@
 package ru.nyxsed.postscan.core.util
 
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
+import java.util.Locale
 
 /**
- * Константы приложения и утилиты
- *
+ * Константы приложения и утилиты для работы с датами
  */
 object Constants {
     const val VK_API_VERSION = "5.199"
@@ -27,44 +31,62 @@ object Constants {
     const val MIN_YEAR = 1970
     const val MAX_YEAR = 2100
 
+    // uuuu, а не yyyy: строгий режим требует год эры без привязки к эпохе
+    private val DATE_INPUT_FORMATTER: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("ddMMuuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT)
+
+    private val DATE_OUTPUT_FORMATTER: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ROOT)
+
     /**
-     * Возвращает элемент, удовлетворяющий условию, либо первый элемент списка
+     * Возвращает элемент списка, удовлетворяющий условию, иначе первый элемент списка
      */
     fun <T> List<T>.findOrFirst(predicate: (T) -> Boolean): T =
         find(predicate) ?: first()
 
     /**
-     * Возвращает элемент, удовлетворяющий условию, либо последний элемент списка
+     * Возвращает элемент списка, удовлетворяющий условию, иначе последний элемент списка
      */
     fun <T> List<T>.findOrLast(predicate: (T) -> Boolean): T =
         find(predicate) ?: last()
 
     /**
-     * Проверяет, что строка формата "ddMMyyyy" - существующая дата
+     * Проверяет, что строка в формате "ddMMyyyy" - существующая дата
      */
     fun String.isValidDate(): Boolean {
         if (length != 8 || !all { it in '0'..'9' }) return false
         if (substring(4).toInt() !in MIN_YEAR..MAX_YEAR) return false
-        val format = SimpleDateFormat("ddMMyyyy").apply { isLenient = false }
-        return runCatching { format.parse(this) }.getOrNull() != null
+        return runCatching { LocalDate.parse(this, DATE_INPUT_FORMATTER) }.isSuccess
     }
 
     /**
-     * Преобразует строку формата "ddMMyyyy" в long
-     * Если парсинг не удался — возвращает текущее время
+     * Преобразует строку формата "ddMMyyyy" в начало этих суток в миллисекундах.
+     * Строка должна быть проверена через [isValidDate]
      */
-    fun String.toDateLong(): Long {
-        val format = SimpleDateFormat("ddMMyyyy")
-        return format.parse(this)?.time ?: System.currentTimeMillis()
+    fun String.toDateLong(): Long =
+        parseDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    /**
+     * Преобразует строку формата "ddMMyyyy" в конец этих суток (23:59:59.999) в миллисекундах.
+     * Считается как начало следующих суток минус миллисекунда, поэтому переход на летнее/зимнее время не мешает
+     */
+    fun String.toDateEndLong(): Long {
+        val nextDayStart = parseDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return nextDayStart - 1
     }
 
     /**
-     * Преобразует long в строку формата "dd.MM.yyyy"
-     *
+     * Преобразует миллисекунды в строку формата "dd.MM.yyyy"
      */
     fun Long.toStringDate(): String {
-        val date = Date(this)
-        val format = SimpleDateFormat("dd.MM.yyyy")
-        return format.format(date)
+        val date = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
+        return date.format(DATE_OUTPUT_FORMATTER)
     }
+
+    private fun String.parseDate(): LocalDate =
+        try {
+            LocalDate.parse(this, DATE_INPUT_FORMATTER)
+        } catch (e: DateTimeParseException) {
+            throw IllegalArgumentException("Invalid date: $this", e)
+        }
 }

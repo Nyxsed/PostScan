@@ -111,7 +111,6 @@ dependencies {
     // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
-    implementation(libs.firebase.analytics)
 
     // Tutorial overlay
     implementation(libs.intro.showcase)

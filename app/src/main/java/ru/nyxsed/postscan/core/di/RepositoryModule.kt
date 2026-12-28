@@ -1,5 +1,8 @@
 package ru.nyxsed.postscan.core.di
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import ru.nyxsed.postscan.core.data.repository.BackupRepositoryImpl
@@ -18,6 +21,11 @@ import ru.nyxsed.postscan.core.domain.util.ConnectionChecker
 import ru.nyxsed.postscan.core.domain.util.CustomResourcesProvider
 
 val repositoryModule = module {
+    // живёт столько же, сколько процесс: нужен для общих Flow репозиториев
+    single<CoroutineScope> {
+        CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    }
+
     single<DataStoreRepository> {
         DataStoreRepositoryImpl(
             dataStore = get(),
@@ -41,6 +49,7 @@ val repositoryModule = module {
     single<DbRepository> {
         DbRepositoryImpl(
             dbDao = get(),
+            scope = get(),
         )
     }
 
