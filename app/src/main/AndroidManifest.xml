@@ -37,6 +37,17 @@
             android:name=".core.data.background.CancelTasksReceiver"
             android:exported="false" />
 
+        <!-- картинка из поста для поиска в других приложениях (ChatGPT, Gemini, Google и т.д.) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"

@@ -60,12 +60,23 @@
     <string name="tutorial_sort">Sort</string>
     <string name="tutorial_sort_desc">Sort post by date</string>
     <string name="back">Back</string>
-    <string name="image_search_source_tracemoe" translatable="false">TraceMoe</string>
+    <string name="image_search_source_google_lens" translatable="false">Google Lens</string>
     <string name="image_search_source_yandex" translatable="false">Yandex</string>
     <string name="image_search_source_saucenao" translatable="false">SauceNAO</string>
-    <string name="image_search_source_iqdb" translatable="false">IQDB</string>
-    <string name="image_search_source_tineye" translatable="false">Tineye</string>
-    <string name="image_search_source_bing" translatable="false">Bing</string>
+    <string name="image_search_source_ascii2d" translatable="false">ascii2d</string>
+    <string name="image_search_source_chatgpt" translatable="false">ChatGPT</string>
+    <string name="image_search_source_gemini" translatable="false">Gemini</string>
+    <string name="image_search_group_ai">AI &amp; universal</string>
+    <string name="image_search_group_manga">Anime &amp; manga</string>
+    <string name="image_search_share">Share image</string>
+    <string name="image_search_share_prompt">Identify the manga (or artwork) in this image. Give its title in Japanese, English and Russian, and the author. I will search for it in Mihon (Tachiyomi).</string>
+    <string name="image_search_chooser_title">Find manga with…</string>
+    <string name="image_search_fail">Could not upload the image</string>
+    <string name="image_search_no_results">Nothing found</string>
+    <string name="image_search_results_title">Possible titles</string>
+    <string name="image_search_open_source">Open source</string>
+    <string name="image_search_search_mihon" translatable="false">Mihon</string>
+    <string name="image_search_match_similarity">%1$d%%</string>
     <string name="no_posts_title">No posts yet</string>
     <string name="no_groups_title">No groups yet</string>
     <string name="tab_all">All</string>

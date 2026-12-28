@@ -16,5 +16,6 @@ sealed class UiEvent {
     class Scroll() : UiEvent()
     class OpenMihon(val query: String) : UiEvent()
     class CopyToClipboard(val text: String) : UiEvent()
+    class ShareImage(val path: String, val mimeType: String, val text: String, val packageName: String? = null) : UiEvent()
     class ShowSnackbar(val messageID: Int, val actionLabelID: Int, val onAction:() -> Unit) : UiEvent()
 }

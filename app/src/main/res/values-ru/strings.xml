@@ -58,6 +58,17 @@
     <string name="tutorial_add_group_desc">Добавь группу из своих подписок или по имени</string>
     <string name="tutorial_search_image">Поиск по картинке</string>
     <string name="tutorial_search_image_desc">Поиск оригинала картинки или её наименования на популярных поисковых ресурсах</string>
+    <string name="image_search_group_ai">AI и универсальные</string>
+    <string name="image_search_group_manga">Аниме и манга</string>
+    <string name="image_search_share">Поделиться картинкой</string>
+    <string name="image_search_share_prompt">Определи мангу (или арт) на этом изображении. Напиши название на японском, английском и русском языках и автора — я буду искать её в Mihon (Tachiyomi).</string>
+    <string name="image_search_chooser_title">Найти мангу через…</string>
+    <string name="image_search_fail">Не удалось загрузить изображение</string>
+    <string name="image_search_no_results">Ничего не найдено</string>
+    <string name="image_search_results_title">Возможные названия</string>
+    <string name="image_search_open_source">Открыть источник</string>
+    <string name="image_search_search_mihon">Mihon</string>
+    <string name="image_search_match_similarity">%1$d%%</string>
     <string name="tutorial_sort_desc">Отсортируй посты по дате</string>
     <string name="back">Назад</string>
     <string name="tutorial_sort">Сортировка</string>

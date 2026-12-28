@@ -27,11 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
+import androidx.annotation.StringRes
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -68,12 +72,9 @@ import ru.nyxsed.postscan.R
 import ru.nyxsed.postscan.core.domain.models.ImagePagerArgs
 import ru.nyxsed.postscan.core.domain.models.isSavablePhoto
 import ru.nyxsed.postscan.core.event.CollectUiEvent
-import ru.nyxsed.postscan.core.util.Constants.BING_SEARCH_URL
-import ru.nyxsed.postscan.core.util.Constants.IQDB_SEARCH_URL
-import ru.nyxsed.postscan.core.util.Constants.SAUCENAO_SEARCH_URL
-import ru.nyxsed.postscan.core.util.Constants.TINEYE_SEARCH_URL
-import ru.nyxsed.postscan.core.util.Constants.TRACE_SEARCH_URL
-import ru.nyxsed.postscan.core.util.Constants.YANDEX_SEARCH_URL
+import ru.nyxsed.postscan.features.imagepager.domain.model.ImageSearchSource
+import ru.nyxsed.postscan.features.imagepager.domain.model.ShareTarget
+import ru.nyxsed.postscan.uikit.components.ImageSearchResultsDialog
 import ru.nyxsed.postscan.uikit.components.SavePhotoButton
 import ru.nyxsed.postscan.uikit.components.VkButton
 
@@ -216,90 +217,31 @@ fun ImagePagerContent(
                                     processIntent(ImagePagerIntent.ToggleMenu)
                                 }
                             ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.image_search_source_saucenao))
-                                    },
-                                    onClick = {
-                                        processIntent(
-                                            ImagePagerIntent.FindImage(
-                                                link = state.contentList[pagerState.currentPage].urlBig,
-                                                source = SAUCENAO_SEARCH_URL
-                                            )
-                                        )
-                                        processIntent(ImagePagerIntent.ToggleMenu)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.image_search_source_yandex))
-                                    },
-                                    onClick = {
-                                        processIntent(
-                                            ImagePagerIntent.FindImage(
-                                                link = state.contentList[pagerState.currentPage].urlBig,
-                                                source = YANDEX_SEARCH_URL
-                                            )
-                                        )
-                                        processIntent(ImagePagerIntent.ToggleMenu)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.image_search_source_tracemoe))
-                                    },
-                                    onClick = {
-                                        processIntent(
-                                            ImagePagerIntent.FindImage(
-                                                link = state.contentList[pagerState.currentPage].urlBig,
-                                                source = TRACE_SEARCH_URL
-                                            )
-                                        )
-                                        processIntent(ImagePagerIntent.ToggleMenu)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.image_search_source_iqdb))
-                                    },
-                                    onClick = {
-                                        processIntent(
-                                            ImagePagerIntent.FindImage(
-                                                link = state.contentList[pagerState.currentPage].urlBig,
-                                                source = IQDB_SEARCH_URL
-                                            )
-                                        )
-                                        processIntent(ImagePagerIntent.ToggleMenu)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.image_search_source_tineye))
-                                    },
-                                    onClick = {
-                                        processIntent(
-                                            ImagePagerIntent.FindImage(
-                                                link = state.contentList[pagerState.currentPage].urlBig,
-                                                source = TINEYE_SEARCH_URL
-                                            )
-                                        )
-                                        processIntent(ImagePagerIntent.ToggleMenu)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.image_search_source_bing))
-                                    },
-                                    onClick = {
-                                        processIntent(
-                                            ImagePagerIntent.FindImage(
-                                                link = state.contentList[pagerState.currentPage].urlBig,
-                                                source = BING_SEARCH_URL
-                                            )
-                                        )
-                                        processIntent(ImagePagerIntent.ToggleMenu)
-                                    }
-                                )
+                                val imageUrl = state.contentList[pagerState.currentPage].urlBig
+                                SearchMenuGroupHeader(R.string.image_search_group_ai)
+                                SearchMenuItem(R.string.image_search_source_google_lens) {
+                                    processIntent(ImagePagerIntent.FindImage(imageUrl, ImageSearchSource.GOOGLE_LENS))
+                                }
+                                SearchMenuItem(R.string.image_search_source_yandex) {
+                                    processIntent(ImagePagerIntent.FindImage(imageUrl, ImageSearchSource.YANDEX))
+                                }
+                                SearchMenuItem(R.string.image_search_share) {
+                                    processIntent(ImagePagerIntent.ShareImage(imageUrl, ShareTarget.ANY))
+                                }
+                                SearchMenuItem(R.string.image_search_source_chatgpt) {
+                                    processIntent(ImagePagerIntent.ShareImage(imageUrl, ShareTarget.CHATGPT))
+                                }
+                                SearchMenuItem(R.string.image_search_source_gemini) {
+                                    processIntent(ImagePagerIntent.ShareImage(imageUrl, ShareTarget.GEMINI))
+                                }
+                                HorizontalDivider()
+                                SearchMenuGroupHeader(R.string.image_search_group_manga)
+                                SearchMenuItem(R.string.image_search_source_saucenao) {
+                                    processIntent(ImagePagerIntent.FindImage(imageUrl, ImageSearchSource.SAUCENAO))
+                                }
+                                SearchMenuItem(R.string.image_search_source_ascii2d) {
+                                    processIntent(ImagePagerIntent.FindImage(imageUrl, ImageSearchSource.ASCII2D))
+                                }
                             }
                         }
                     )
@@ -394,8 +336,44 @@ fun ImagePagerContent(
                         }
                     }
                 }
+                if (state.isSearchingImage) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.35f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = Color.White)
+                    }
+                }
+                if (state.showSearchResults) {
+                    ImageSearchResultsDialog(
+                        matches = state.searchResults,
+                        onDismiss = { processIntent(ImagePagerIntent.DismissSearchResults) },
+                        onSearchMihon = { processIntent(ImagePagerIntent.SearchMihon(it)) },
+                        onOpenSource = { processIntent(ImagePagerIntent.OpenSearchSource(it)) },
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun SearchMenuGroupHeader(@StringRes titleRes: Int) {
+    Text(
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        text = stringResource(titleRes),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun SearchMenuItem(@StringRes titleRes: Int, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(titleRes)) },
+        onClick = onClick,
+    )
 }
 
